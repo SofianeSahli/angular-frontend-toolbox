@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rappels — récurrentes à confirmer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/23d1d29ff2fce2123df00f4c614b0bfe">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#1D4E89}a:hover{color:#163d6c}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FBF8F3; font-family: Inter, sans-serif; color: #1C1A17">
+<header style="height: 56px; box-sizing: border-box; padding: 6px 4px; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center">
+<a href="Main.dc.html" aria-label="Retour" style="width: 44px; height: 44px; border-radius: 12px; color: #1C1A17; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<h1 style="margin: 0; justify-self: center; font-size: 17px; font-weight: 600">Rappels</h1>
+<span></span>
+</header>
+<div style="padding: 8px 16px 32px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span class="ui-caption" style="text-transform: uppercase">1er novembre · opérations récurrentes</span>
+<h2 class="ui-h3" style="margin: 0">Nous sommes le 1er du mois</h2>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: #6B6358">{{intro}}</p>
+</div>
+
+<sc-for list="{{pending}}" as="r" hint-placeholder-count="4">
+<div class="ui-card" style="padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span class="ui-icon-tile" aria-hidden="true" style="{{r.tile}}"><sc-if value="{{ r.income }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7L7 17M7 9v8h8"></path></svg></sc-if><sc-if value="{{ r.expense }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"></path></svg></sc-if></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; font-size: 15px">{{r.name}}</strong><span style="font-size: 13px; color: #6B6358">{{r.meta}}</span></span>
+<span class="num" style="flex: none; font-weight: 600; font-size: 15px; color: {{r.amountColor}}">{{r.amountLabel}}</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 20px">{{r.question}}</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" class="ui-button ui-button--primary" onClick="{{ r.confirm }}" aria-label="{{r.yesAria}}">{{r.yes}}</button>
+<button type="button" class="ui-button ui-button--secondary" onClick="{{ r.later }}" aria-label="{{r.laterAria}}">Pas encore</button>
+</div>
+</div>
+</sc-for>
+
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="padding: 16px; border-radius: 14px; background: #EEF3E6; display: flex; gap: 12px; align-items: flex-start">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D7A4C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M5 12l5 5 9-10"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><strong style="font-weight: 600">Tout est à jour</strong><span style="font-size: 14px; line-height: 20px; color: #3F3A33">{{doneText}}</span></span>
+</div>
+<a href="MobBudget.dc.html" class="ui-button ui-button--secondary" style="align-self: stretch">Voir le budget</a>
+</sc-if>
+
+<p style="margin: 4px 4px 0; font-size: 13px; line-height: 19px; color: #6B6358">Seules les opérations confirmées entrent dans le réel du budget. « Pas encore » vous la redemande à la prochaine ouverture.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { rec: { salaire: 'pending', loyer: 'pending', internet: 'pending', epargne: 'pending' } };
+}
+renderVals() {
+var self = this;
+var st = this.state;
+function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+var defs = [
+{ id: 'salaire', name: 'Salaire', meta: 'Revenu · chaque 1er du mois', amount: 2800, income: true },
+{ id: 'loyer', name: 'Loyer', meta: 'Loyer · chaque 1er du mois', amount: 650 },
+{ id: 'internet', name: 'Abonnement Internet', meta: 'Factures · chaque 1er du mois', amount: 60 },
+{ id: 'epargne', name: 'Virement épargne', meta: 'Compte épargne · chaque 1er du mois', amount: 200 }
+];
+var setRec = function (id, v) { var r = Object.assign({}, self.state.rec); r[id] = v; self.setState({ rec: r }); };
+var pending = defs.filter(function (d) { return st.rec[d.id] === 'pending'; }).map(function (d) {
+return {
+name: d.name, meta: d.meta, income: !!d.income, expense: !d.income,
+amountLabel: (d.income ? '+' : '−') + fmt(d.amount) + ' DT',
+amountColor: d.income ? '#2D5016' : '#1C1A17',
+tile: 'color: ' + (d.income ? '#2D7A4C' : '#57534E'),
+question: d.income ? 'Avez-vous reçu ' + fmt(d.amount) + ' DT ?' : 'Cette dépense a-t-elle été faite ?',
+yes: d.income ? 'Oui, reçu' : 'Oui, payé',
+yesAria: (d.income ? 'Oui, reçu : ' : 'Oui, payé : ') + d.name,
+laterAria: 'Pas encore : ' + d.name,
+confirm: function () { setRec(d.id, 'done'); },
+later: function () { setRec(d.id, 'later'); }
+};
+});
+var later = defs.filter(function (d) { return st.rec[d.id] === 'later'; }).length;
+var n = pending.length;
+return {
+pending: pending,
+intro: n > 0 ? (n > 1 ? n + ' opérations récurrentes étaient prévues aujourd\'hui. Confirmez celles qui ont eu lieu.' : '1 opération récurrente était prévue aujourd\'hui. Confirmez-la si elle a eu lieu.') : 'Les opérations récurrentes prévues aujourd\'hui ont été traitées.',
+done: n === 0,
+doneText: later > 0 ? 'Les montants confirmés sont dans le réel. ' + later + (later > 1 ? ' opérations reportées : elles restent dans la cloche.' : ' opération reportée : elle reste dans la cloche.') : 'Les montants confirmés sont maintenant dans le réel.'
+};
+}
+}
+</script>
+</body>
+</html>

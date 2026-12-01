@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { ApiError } from '@shared/http-data-access';
 import { firstValueFrom } from 'rxjs';
+import { PlanSync } from '../../budget/data/plan-sync';
 import { BooksStore } from '../../households/data/books.store';
 import { DONE, StoreResult, toApiError } from '../../households/data/store-result';
 import { LedgerChanges } from '../../ledger/ledger-changes';
@@ -25,7 +26,7 @@ const initialState: RecurringState = { bookId: null, rules: [], status: 'idle', 
 export const RecurringStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
-  withMethods((store, api = inject(RecurringApi), books = inject(BooksStore), ledger = inject(LedgerChanges)) => {
+  withMethods((store, api = inject(RecurringApi), books = inject(BooksStore), ledger = inject(LedgerChanges), planSync = inject(PlanSync)) => {
     let generation = 0;
 
     async function load(quiet = false): Promise<StoreResult> {
@@ -55,8 +56,10 @@ export const RecurringStore = signalStore(
     }
 
     async function write(bookId: string, call: () => Promise<RecurringRule | null>, id: string | null): Promise<RuleWriteResult> {
+      const before = store.rules().find((rule) => rule.id === id) ?? null;
       try {
         const rule = await call();
+        if (before !== null) void planSync.ruleChanged(bookId, before, rule);
         ledger.changed(bookId, 'all');
         if (store.bookId() === bookId) void load(true);
         return { outcome: 'done', rule };

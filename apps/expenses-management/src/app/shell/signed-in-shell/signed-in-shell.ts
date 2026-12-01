@@ -9,6 +9,7 @@ import { UiAppShell } from '@shared/ui-templates';
 import { filter, map } from 'rxjs';
 import { BooksStore } from '../../households/data/books.store';
 import { EntrySheetService } from '../../operations/entry-sheet.service';
+import { ReminderBell } from '../../reminders/parts/reminder-bell/reminder-bell';
 import { BookSwitcher } from '../book-switcher/book-switcher';
 import { BrandMark } from '../brand-mark/brand-mark';
 import { NavDrawerFocus } from '../nav-drawer/nav-drawer';
@@ -34,6 +35,7 @@ function deepestData(router: Router): ShellRouteData {
   imports: [
     BookSwitcher,
     BrandMark,
+    ReminderBell,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,

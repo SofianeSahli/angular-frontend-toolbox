@@ -37,7 +37,9 @@ export class LinesTable {
   readonly copying = input(false);
   readonly busy = input(false);
   readonly added = input<string | null>(null);
+  readonly recurring = input<ReadonlySet<string>>(new Set());
   readonly editLine = output<string>();
+  readonly removeLine = output<string>();
   readonly editSaving = output<void>();
   readonly addLine = output<void>();
   readonly copyPrevious = output<void>();

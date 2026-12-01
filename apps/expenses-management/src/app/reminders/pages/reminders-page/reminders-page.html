@@ -1,0 +1,7 @@
+<ui-page [title]="'reminders.title' | translate">
+  <button uiPageActions uiButton variant="ghost" type="button" (click)="back()">
+    <ui-icon name="arrow-left" />
+    {{ 'reminders.back' | translate }}
+  </button>
+  <app-reminder-list />
+</ui-page>

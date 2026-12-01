@@ -46,6 +46,7 @@ function sameSnapshot(a: Snapshot, b: Snapshot): boolean {
 export class BudgetDraft {
   private readonly baseline = signal<Snapshot>(EMPTY);
   private readonly state = signal<Snapshot>(EMPTY);
+  private replacements = 0;
 
   readonly lines: Signal<readonly DraftLine[]> = computed(() => this.state().lines);
   readonly income: Signal<string> = computed(() => this.state().income);
@@ -77,7 +78,12 @@ export class BudgetDraft {
     private readonly position: (code: string) => number,
   ) {}
 
+  get revision(): number {
+    return this.replacements;
+  }
+
   discard(): void {
+    this.replacements += 1;
     this.state.set(this.baseline());
   }
 
@@ -90,6 +96,7 @@ export class BudgetDraft {
             income: budget.income.expected === null ? '' : minorToMajorText(budget.income.expected, this.exponent),
             saving: budget.saving.planned === null ? '' : minorToMajorText(budget.saving.planned, this.exponent),
           };
+    this.replacements += 1;
     this.baseline.set(snapshot);
     this.state.set(snapshot);
   }
@@ -101,10 +108,12 @@ export class BudgetDraft {
   addLine(code: string, minor?: number): boolean {
     if (!this.canAdd(code)) return false;
     const text = minor === undefined ? '' : minorToMajorText(minor, this.exponent);
-    const lines = [...this.lines(), { category: code, text, retired: false }];
-    lines.sort((a, b) => this.position(a.category) - this.position(b.category));
-    this.patch({ lines });
+    this.insert({ category: code, text, retired: false });
     return true;
+  }
+
+  restoreLine(line: DraftLine): void {
+    if (this.canAdd(line.category)) this.insert(line);
   }
 
   removeLine(code: string): void {
@@ -141,6 +150,12 @@ export class BudgetDraft {
         return { category: line.category, planned: parsed.ok ? parsed.minor : 0 };
       }),
     };
+  }
+
+  private insert(line: DraftLine): void {
+    const lines = [...this.lines(), line];
+    lines.sort((a, b) => this.position(a.category) - this.position(b.category));
+    this.patch({ lines });
   }
 
   private minorOf(text: string): number | null {

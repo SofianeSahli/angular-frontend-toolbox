@@ -1,0 +1,60 @@
+@if (header(); as head) {
+<div class="d-flex align-items-start justify-content-between gap-2">
+  <div>
+    <p class="reminders__date">{{ 'reminders.date' | translate: { date: head.date } }}</p>
+    <h2 class="reminders__title" data-reminders-title [id]="titleId()">{{ 'reminders.heading' | translate: { day: head.day } }}</h2>
+    @if (store.loaded() && cards().length > 0) {
+    <p class="reminders__muted">{{ (cards().length === 1 ? 'reminders.introOne' : 'reminders.introMany') | translate: { count: cards().length } }}</p>
+    }
+  </div>
+  @if (context() === 'sheet') {
+  <button uiButton variant="ghost" iconOnly type="button" [attr.aria-label]="'reminders.close' | translate" (click)="closed.emit()">
+    <ui-icon name="x" />
+  </button>
+  }
+</div>
+} @if (store.status() === 'error') {
+<ui-alert tone="danger">
+  {{ 'reminders.loadError' | translate }}
+  <div uiAlertActions>
+    <button uiButton size="sm" type="button" (click)="store.retry()">{{ 'reminders.retry' | translate }}</button>
+  </div>
+</ui-alert>
+} @else if (!store.loaded() || store.status() === 'loading') {
+<div class="d-flex flex-column gap-2" role="status" [attr.aria-label]="'reminders.loading' | translate">
+  <ui-skeleton />
+  <ui-skeleton />
+  <ui-skeleton />
+</div>
+} @else { @for (card of cards(); track card.id) {
+<article class="reminders__card" [attr.aria-label]="card.name">
+  <div class="d-flex align-items-center gap-3">
+    <ui-icon tile [name]="card.income ? 'arrow-down-left' : 'arrow-up-right'" />
+    <div class="reminders__what">
+      <strong><bdi>{{ card.name }}</bdi></strong>
+      <span class="reminders__muted">{{ card.meta }}</span>
+    </div>
+    <bdi class="reminders__amount" [class.reminders__amount--income]="card.income">{{ card.amount }}</bdi>
+  </div>
+  <p class="m-0">{{ card.question }}</p>
+  <div class="reminders__actions">
+    <button uiButton variant="primary" type="button" [attr.aria-label]="card.yes + ' : ' + card.name" (click)="store.confirm(card.id)">{{ card.yes }}</button>
+    <button uiButton variant="secondary" type="button" [attr.aria-label]="('reminders.later' | translate) + ' : ' + card.name" (click)="store.postpone(card.id)">
+      {{ 'reminders.later' | translate }}
+    </button>
+  </div>
+</article>
+} @empty {
+<div class="reminders__card" role="status">
+  <strong>{{ 'reminders.done' | translate }}</strong>
+  @if (postponedCount() > 0) {
+  <span class="reminders__muted">{{ (postponedCount() === 1 ? 'reminders.postponedOne' : 'reminders.postponedMany') | translate: { count: postponedCount() } }}</span>
+  }
+</div>
+@if (context() === 'sheet') {
+<button uiButton variant="secondary" type="button" (click)="closed.emit()">{{ 'reminders.close' | translate }}</button>
+} @else {
+<a uiButton variant="secondary" routerLink="/budget">{{ 'reminders.seeBudget' | translate }}</a>
+} } }
+
+<p class="reminders__muted">{{ 'reminders.note' | translate }}</p>

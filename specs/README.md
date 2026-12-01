@@ -97,6 +97,13 @@ First spec whose domain code lives in the app only; the toolbox gets nothing new
 - fr/en/ar keys (Arabic a draft). Deviations in `009-mobile-first-redesign/tasks.md`.
 - Follow-up: budget polishing (month card with planned and actual views, line table, compact month strip), branch `spec/009-budget-polishing`, no spec (owner).
 
+## 010 — Recurring reminders and budget line delete (implemented, in review)
+
+- App `reminders/`: `RemindersStore` (rule-made entries of the month to date, confirmations in `localStorage` per book and month), bell in the top bar and rail, bottom sheet on `/budget`, `/rappels` page. « Oui » confirms an entry already recorded.
+- Plan follows rules: `budget/support/recurring-plan`, `PlanSync` (current and 12 following months after a rule edit, stop or delete; on creation the backend does it, backend spec 009, same release), automatic plan for an unplanned current or future month, ↻ on lines, « Écraser » or « Fusionner » on copy. « Déjà connu » card removed.
+- Delete button per budget line with a 5 s « Annuler ».
+- Toolbox: `UiDialogConfig.ariaModal`. Arabic is a draft. Files: `010-recurring-reminders/`.
+
 ## Next
 
-010 Production readiness. See [docs/ROADMAP.md](../docs/ROADMAP.md).
+011 Production readiness. See [docs/ROADMAP.md](../docs/ROADMAP.md).

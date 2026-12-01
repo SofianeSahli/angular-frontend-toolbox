@@ -15,7 +15,13 @@
         @if (answer(); as plan) {
           @let draftValue = draft();
           <div class="budget-page">
-            @if (showEmpty()) {
+            @if (isFilling()) {
+              <div class="d-flex flex-column gap-2" role="status" [attr.aria-label]="'budget.loading' | translate">
+                <ui-skeleton />
+                <ui-skeleton />
+                <ui-skeleton />
+              </div>
+            } @else if (showEmpty()) {
               <ui-empty-state icon="inbox" [title]="monthName()" [text]="'budget.empty.text' | translate">
                 <button uiButton variant="primary" type="button" [loading]="store.busy() === 'copying'" [disabled]="busy()" (click)="copy()">
                   {{ 'budget.empty.copy' | translate: { month: previousMonthName() } }}
@@ -51,6 +57,8 @@
                 [totals]="{ planned: planned.spending, actual: real.actual, left: real.left }"
                 [currency]="current.currency"
                 (editLine)="editLine($event)"
+                [recurring]="recurringLines()"
+                (removeLine)="removeLine($event)"
                 (editSaving)="editSaving()"
                 [copyLabel]="'budget.copy.from' | translate: { month: previousMonthName() }"
                 [copying]="store.busy() === 'copying'"
@@ -67,9 +75,6 @@
               <ui-alert tone="danger">{{ text }}</ui-alert>
             }
 
-            @if (showKnown()) {
-              <app-known-rules-card [rules]="knownRules()" [month]="month()" [monthName]="monthName()" [currency]="current.currency" />
-            }
             @if (future()) {
               <p class="budget-page__invite m-0">{{ 'budget.aheadLimit' | translate }}</p>
             }

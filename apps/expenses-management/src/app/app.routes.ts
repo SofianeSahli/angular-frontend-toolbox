@@ -27,6 +27,7 @@ export const PATHS = {
   analysis: '/analyse',
   join: '/rejoindre',
   budget: '/budget',
+  reminders: '/rappels',
 } as const;
 
 const identityPages = () => import('@shared/identity-feature-auth');
@@ -91,6 +92,12 @@ export const appRoutes: Route[] = [
         canActivate: [workspaceGuard],
         loadComponent: () => import('./recurring/pages/recurring-page/recurring-page').then((m) => m.RecurringPage),
         data: { [SHELL_TITLE_KEY]: 'recurring.title', [SHELL_BOOK_BOUND]: true },
+      },
+      {
+        path: routePath(PATHS.reminders),
+        canActivate: [workspaceGuard],
+        loadComponent: () => import('./reminders/pages/reminders-page/reminders-page').then((m) => m.RemindersPage),
+        data: { [SHELL_TITLE_KEY]: 'reminders.title', [SHELL_BOOK_BOUND]: true },
       },
       {
         path: routePath(PATHS.operations),

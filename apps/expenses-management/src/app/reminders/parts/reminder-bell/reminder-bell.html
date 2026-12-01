@@ -1,0 +1,22 @@
+@if (variant() === 'rail') {
+<a uiRailItem routerLink="/rappels" routerLinkActive ariaCurrentWhenActive="page" [attr.aria-label]="name()">
+  <ui-icon name="bell" />
+  {{ 'reminders.title' | translate }} @if (badge(); as text) {
+  <span class="bell__badge" aria-hidden="true">{{ text }}</span>
+  }
+</a>
+} @else if (opensSheet()) {
+<button uiButton variant="ghost" iconOnly type="button" class="bell" aria-haspopup="dialog" [attr.aria-label]="name()" (click)="openSheet()">
+  <ui-icon name="bell" />
+  @if (badge(); as text) {
+  <span class="bell__badge bell__badge--corner" aria-hidden="true">{{ text }}</span>
+  }
+</button>
+} @else {
+<a uiButton variant="ghost" iconOnly class="bell" routerLink="/rappels" [attr.aria-label]="name()">
+  <ui-icon name="bell" />
+  @if (badge(); as text) {
+  <span class="bell__badge bell__badge--corner" aria-hidden="true">{{ text }}</span>
+  }
+</a>
+}
