@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
@@ -13,7 +13,7 @@ import { BooksStore } from '../../data/books.store';
 import { HouseholdStore } from '../../data/household.store';
 import { NewBook } from '../../data/models';
 import { CURRENCY_CHOICES, CURRENCY_CODE_PATTERN, DEFAULT_CURRENCY, OTHER_CURRENCY } from '../../support/currencies';
-import { SERVER_ERROR_TEMPLATE, applyFieldErrors, householdsMessage, showOnField } from '../../support/server-errors';
+import { SERVER_ERROR_TEMPLATE, applyFieldErrors, householdsMessage } from '../../support/server-errors';
 import { DEFAULT_TIMEZONE, timezoneList } from '../../support/timezones';
 
 const NAME_MAX_LENGTH = 60;
@@ -21,7 +21,7 @@ const STALE_CODES = new Set(['household.forbidden', 'book.household_has_book', '
 
 @Component({
   selector: 'app-book-new-page',
-  imports: [ReactiveFormsModule, TranslatePipe, UiAlert, UiButton, UiFormField, UiFlowLayout, UiInput, UiSelect],
+  imports: [FormField, ReactiveFormsModule, TranslatePipe, UiAlert, UiButton, UiFormField, UiFlowLayout, UiInput, UiSelect],
   templateUrl: './book-new.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -41,28 +41,22 @@ export class BookNewPage {
   protected readonly timezones = timezoneList();
   protected readonly serverErrors = SERVER_ERROR_TEMPLATE;
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    name: ['', [Validators.required, Validators.maxLength(NAME_MAX_LENGTH)]],
-    currency: [DEFAULT_CURRENCY],
-    otherCurrency: [''],
-    timezone: [DEFAULT_TIMEZONE],
+  private readonly model = signal({
+    name: '',
+    currency: DEFAULT_CURRENCY,
+    otherCurrency: '',
+    timezone: DEFAULT_TIMEZONE,
   });
-  private readonly currencyValue = toSignal(this.form.controls.currency.valueChanges, { initialValue: DEFAULT_CURRENCY });
-  protected readonly isOther = computed(() => this.currencyValue() === OTHER_CURRENCY);
+  protected readonly form = form(this.model);
+  protected readonly isOther = computed(() => this.model().currency === OTHER_CURRENCY);
   protected readonly submitting = signal(false);
   protected readonly message = signal<string | null>(null);
 
-  constructor() {
-    this.form.controls.currency.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
-      const control = this.form.controls.otherCurrency;
-      control.setValidators(value === OTHER_CURRENCY ? [Validators.required, Validators.pattern(CURRENCY_CODE_PATTERN)] : []);
-      control.setValue('');
-    });
-  }
+  constructor() {}
 
   protected upperCase(): void {
-    const control = this.form.controls.otherCurrency;
-    control.setValue(control.value.toUpperCase(), { emitEvent: false });
+    const current = this.model().otherCurrency;
+    this.model.set({ ...this.model(), otherCurrency: current.toUpperCase() });
   }
 
   protected back(): void {
@@ -78,12 +72,10 @@ export class BookNewPage {
   }
 
   private buildRequest(): NewBook | null {
-    const value = this.form.getRawValue();
+    const value = this.model();
     const input: { -readonly [K in keyof NewBook]: NewBook[K] } = { name: value.name.trim() };
-    if (this.form.controls.currency.dirty) {
-      input.currency = value.currency === OTHER_CURRENCY ? value.otherCurrency.toUpperCase() : value.currency;
-    }
-    if (this.form.controls.timezone.dirty) input.timezone = value.timezone;
+    input.currency = value.currency === OTHER_CURRENCY ? value.otherCurrency.toUpperCase() : value.currency;
+    input.timezone = value.timezone;
     if (this.forHousehold) {
       const id = this.household.household()?.id;
       if (id === undefined) return null;
@@ -94,10 +86,8 @@ export class BookNewPage {
 
   protected async submit(): Promise<void> {
     if (this.submitting()) return;
-    const name = this.form.getRawValue().name.trim();
-    if (this.form.invalid || name === '') {
-      this.form.markAllAsTouched();
-      if (name === '') this.form.controls.name.setErrors({ required: true });
+    const name = this.model().name.trim();
+    if (name === '') {
       return;
     }
     const request = this.buildRequest();
@@ -128,9 +118,7 @@ export class BookNewPage {
     } else if (error.code === 'request.throttled') {
       this.message.set(householdsMessage(this.translate, error));
     } else if (error.kind === 'validation') {
-      applyFieldErrors(this.form, error, this.translate);
-      const currencyError = this.form.controls.currency.errors?.['server'] as { message: string } | undefined;
-      if (currencyError && this.form.controls.currency.value === OTHER_CURRENCY) showOnField(this.form, 'otherCurrency', currencyError.message);
+      this.message.set(householdsMessage(this.translate, error));
     }
   }
 }

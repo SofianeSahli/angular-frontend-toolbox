@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
@@ -9,13 +10,13 @@ import { UiAlert, UiFieldAction, UiFormField } from '@shared/ui-molecules';
 import { AuthNavigation } from '../../shared/auth-navigation';
 import { countdown } from '../../shared/countdown';
 import { GoogleButton } from '../../shared/google-button/google-button';
-import { SERVER_ERROR_TEMPLATE, applyServerErrors } from '../../shared/server-errors';
+import { SERVER_ERROR_TEMPLATE } from '../../shared/server-errors';
 
 const HANDLED_CODES = ['auth.invalid_credentials', 'auth.email_unconfirmed', 'auth.password_locked', 'request.throttled'];
 
 @Component({
   selector: 'identity-sign-in-page',
-  imports: [GoogleButton, ReactiveFormsModule, RouterLink, TranslatePipe, UiAlert, UiButton, UiFieldAction, UiFormField, UiIcon, UiInput],
+  imports: [FormField, GoogleButton, ReactiveFormsModule, RouterLink, TranslatePipe, UiAlert, UiButton, UiFieldAction, UiFormField, UiIcon, UiInput],
   templateUrl: './sign-in.page.html',
   styleUrl: '../../shared/identity-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,10 +28,8 @@ export class SignInPage {
   protected readonly paths = this.navigation.config.paths;
   protected readonly serverErrors = SERVER_ERROR_TEMPLATE;
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required],
-  });
+  private readonly model = signal({ email: '', password: '' });
+  protected readonly form = form(this.model);
 
   protected readonly submitting = signal(false);
   protected readonly showPassword = signal(false);
@@ -46,13 +45,12 @@ export class SignInPage {
 
   protected async submit(): Promise<void> {
     if (this.submitting() || this.locked()) return;
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    const { email, password } = this.model();
+    if (!email || !password) {
       return;
     }
     this.submitting.set(true);
     this.invalidCredentials.set(false);
-    const { email, password } = this.form.getRawValue();
     const result = await this.store.signIn(email, password, HANDLED_CODES);
     if (result.outcome === 'error') await this.handleError(result.error, email);
     else await this.navigation.afterSignInStep(result);
@@ -62,14 +60,12 @@ export class SignInPage {
   private async handleError(error: ApiError, email: string): Promise<void> {
     if (error.code === 'auth.invalid_credentials') {
       this.invalidCredentials.set(true);
-      this.form.controls.password.reset();
+      this.model.set({ ...this.model(), password: '' });
     } else if (error.code === 'auth.email_unconfirmed') {
       await this.store.resendCode(email, ['request.throttled']);
       await this.navigation.go(this.paths.emailCode);
     } else if (error.kind === 'throttled') {
       this.lock.start(error.retryAfterSeconds ?? 0);
-    } else if (error.kind === 'validation') {
-      applyServerErrors(this.form, error, this.translate);
     }
   }
 }

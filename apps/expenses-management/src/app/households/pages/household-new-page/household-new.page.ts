@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { UiButton, UiInput } from '@shared/ui-atoms';
@@ -14,7 +15,7 @@ const NAME_MAX_LENGTH = 60;
 
 @Component({
   selector: 'app-household-new-page',
-  imports: [ReactiveFormsModule, TranslatePipe, UiAlert, UiButton, UiFormField, UiFlowLayout, UiInput],
+  imports: [FormField, ReactiveFormsModule, TranslatePipe, UiAlert, UiButton, UiFormField, UiFlowLayout, UiInput],
   templateUrl: './household-new.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -26,9 +27,8 @@ export class HouseholdNewPage {
   private readonly translate = inject(TranslateService);
 
   protected readonly maxLength = NAME_MAX_LENGTH;
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    name: ['', [Validators.required, Validators.maxLength(NAME_MAX_LENGTH)]],
-  });
+  private readonly model = signal({ name: '' });
+  protected readonly form = form(this.model);
   protected readonly submitting = signal(false);
   protected readonly message = signal<string | null>(null);
 
@@ -38,10 +38,8 @@ export class HouseholdNewPage {
 
   protected async submit(): Promise<void> {
     if (this.submitting()) return;
-    const name = this.form.getRawValue().name.trim();
-    if (this.form.invalid || name === '') {
-      this.form.markAllAsTouched();
-      if (name === '') this.form.controls.name.setErrors({ required: true });
+    const name = this.model().name.trim();
+    if (name === '') {
       return;
     }
     this.submitting.set(true);
