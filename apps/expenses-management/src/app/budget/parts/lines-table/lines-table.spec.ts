@@ -21,7 +21,7 @@ const inputs = {
 describe('LinesTable', () => {
   it('shows the headers, the saving, off-plan and total rows and the note', async () => {
     await renderPart(LinesTable, inputs);
-    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent?.trim())).toEqual(['Catégorie', 'Prévu', 'Réel', 'Écart']);
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent?.trim())).toEqual(['Catégorie', 'Prévu', 'Réel', 'Écart', 'Supprimer']);
     expect(screen.getByText(fr.budget.table.savingTag)).toBeTruthy();
     expect(screen.getByRole('rowheader', { name: 'Hors budget · 1 opération' })).toBeTruthy();
     expect(visibleText()).toContain(withoutUnit(247500, TND));
@@ -36,6 +36,17 @@ describe('LinesTable', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Épargne prévue,/ }));
     expect(editLine).toHaveBeenCalledWith('food');
     expect(editSaving).toHaveBeenCalled();
+  });
+
+  it('deletes a category line without opening it, and no other row (spec 010 REQ-4.1)', async () => {
+    const editLine = vi.fn();
+    const removeLine = vi.fn();
+    await renderPart(LinesTable, inputs, { editLine, removeLine });
+    const buttons = screen.getAllByRole('button', { name: /^Supprimer la ligne/ });
+    expect(buttons).toHaveLength(1);
+    await userEvent.click(buttons[0]);
+    expect(removeLine).toHaveBeenCalledWith('food');
+    expect(editLine).not.toHaveBeenCalled();
   });
 
   it('focuses the first row from "Modifier le budget"', async () => {

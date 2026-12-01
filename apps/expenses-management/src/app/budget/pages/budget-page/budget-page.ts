@@ -16,15 +16,18 @@ import { MONTH_PARAM, addMonths, monthFromQuery, positionOf } from '../../../led
 import { quietReads } from '../../../ledger/quiet-reads';
 import { RecurringRule } from '../../../recurring/data/models';
 import { RecurringApi } from '../../../recurring/data/recurring-api';
+import { isLive } from '../../../recurring/support/monthly-average';
+import { LedgerChanges } from '../../../ledger/ledger-changes';
+import { BudgetApi } from '../../data/budget-api';
 import { BudgetPlans } from '../../data/budget-plans';
 import { AmountSheetResult, openAmountSheet } from '../../parts/amount-sheet/amount-sheet';
-import { KnownRulesCard, dueInMonth } from '../../parts/known-rules-card/known-rules-card';
+import { openCopyChoice } from '../../parts/copy-choice/copy-choice';
 import { MonthCard } from '../../parts/month-card/month-card';
 import { futureMonths, stripMonths, stripStatus } from '../../support/strip-months';
 import { injectTranslationRevision } from '../../../i18n/translation-revision';
 import { BooksStore } from '../../../households/data/books.store';
 import { uiLocale } from '../../../operations/support/day-groups';
-import { BudgetDraft } from '../../data/budget-draft';
+import { BudgetDraft, DraftLine } from '../../data/budget-draft';
 import { LeaveCheck } from '../budget-leave.guard';
 import { BudgetStore, BudgetWriteResult } from '../../data/budget.store';
 import { Budget, BudgetInput, BudgetLine } from '../../data/models';
@@ -34,6 +37,7 @@ import { forecast, realised } from '../../support/forecast';
 import { lastMonthActual } from '../../support/last-month';
 import { OffPlanCategory, offPlanCategories, offPlanEntries } from '../../support/off-plan';
 import { BudgetFieldErrors, budgetFieldErrors, budgetReaction, parseMessage, throttledMessage } from '../../support/budget-errors';
+import { covers, mergePlans, planFromRules } from '../../support/recurring-plan';
 
 const DEFAULT_TIMEZONE = 'Africa/Tunis';
 const NO_EXPONENT = 3;
@@ -41,7 +45,6 @@ const NO_EXPONENT = 3;
 @Component({
   selector: 'app-budget-page',
   imports: [
-    KnownRulesCard,
     LinesTable,
     MonthCard,
     OffPlanList,
@@ -71,6 +74,8 @@ export class BudgetPage implements OnInit, OnDestroy, LeaveCheck {
   private readonly toast = inject(UiToast);
   private readonly plans = inject(BudgetPlans);
   private readonly recurringApi = inject(RecurringApi);
+  private readonly budgetApi = inject(BudgetApi);
+  private readonly ledger = inject(LedgerChanges);
   private readonly revision = injectTranslationRevision();
 
   protected readonly book = this.books.selectedBook;
@@ -81,8 +86,19 @@ export class BudgetPage implements OnInit, OnDestroy, LeaveCheck {
   protected readonly startedFresh = signal(false);
   private readonly rules = signal<readonly RecurringRule[]>([]);
   private rulesRequest = 0;
+  private readonly filling = signal<string | null>(null);
+  private readonly merging = signal(false);
+  private visited: string | null = null;
   protected readonly position = computed(() => positionOf(this.month(), this.today()));
   protected readonly future = computed(() => this.position() === 'future');
+  protected readonly isFilling = computed(() => this.filling() === `${this.book()?.id}|${this.month()}`);
+  protected readonly recurringLines = computed(() => {
+    const live = this.rules().filter((rule) => isLive(rule) && rule.type === 'expense');
+    const lines = this.draft()
+      .lines()
+      .map((line) => line.category);
+    return new Set(lines.filter((line) => live.some((rule) => covers(line, rule.category))));
+  });
   protected readonly locale = computed(() => {
     this.revision();
     return uiLocale(this.translate.getCurrentLang());
@@ -147,7 +163,7 @@ export class BudgetPage implements OnInit, OnDestroy, LeaveCheck {
   protected readonly serverErrors = signal<BudgetFieldErrors | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly addedLine = signal<string | null>(null);
-  protected readonly busy = computed(() => this.store.busy() !== 'idle');
+  protected readonly busy = computed(() => this.store.busy() !== 'idle' || this.merging());
 
   protected readonly stripItems = computed<readonly UiMonthStripItem[]>(() => {
     this.revision();
@@ -170,8 +186,6 @@ export class BudgetPage implements OnInit, OnDestroy, LeaveCheck {
     const answer = this.answer();
     return answer !== null && !answer.hasPlan && !this.draft().dirty() && !this.startedFresh();
   });
-  protected readonly knownRules = computed(() => (this.future() ? this.rules() : []));
-  protected readonly showKnown = computed(() => dueInMonth(this.knownRules(), this.month()).length > 0);
   protected readonly saveBarText = computed(() => {
     this.revision();
     const count = this.draft().changeCount();
@@ -191,9 +205,10 @@ export class BudgetPage implements OnInit, OnDestroy, LeaveCheck {
       untracked(() => {
         this.shownMonth.set(month);
         this.startedFresh.set(false);
-        if (bookId !== null && positionOf(month, this.today()) === 'future') void this.loadRules(bookId);
         if (bookId === null || (this.requested !== null && this.store.bookId() === bookId && this.store.month() === month)) return;
         this.requested = month;
+        this.visited = null;
+        this.notice.set(null);
         void this.store.open(bookId, month);
       });
     });
@@ -204,6 +219,26 @@ export class BudgetPage implements OnInit, OnDestroy, LeaveCheck {
         if (shown === null || this.requested === null || shown === this.requested) return;
         this.requested = shown;
         this.navigateTo(shown);
+      });
+    });
+
+    effect(() => {
+      const bookId = this.book()?.id ?? null;
+      this.ledger.last();
+      untracked(() => {
+        if (bookId !== null) void this.loadRules(bookId);
+      });
+    });
+
+    effect(() => {
+      const answer = this.answer();
+      const bookId = this.store.bookId();
+      untracked(() => {
+        if (answer === null || bookId === null || answer.month !== this.month()) return;
+        const visit = `${bookId}|${answer.month}`;
+        if (visit === this.visited) return;
+        this.visited = visit;
+        if (!answer.hasPlan && positionOf(answer.month, this.today()) !== 'past') void this.fillFromRules(bookId, answer.month);
       });
     });
 
@@ -281,6 +316,15 @@ export class BudgetPage implements OnInit, OnDestroy, LeaveCheck {
     this.serverErrors.update((errors) => (errors === null ? null : { ...errors, saving: null }));
   }
 
+  protected removeLine(category: string): void {
+    const draft = this.draft();
+    const line = draft.lines().find((candidate) => candidate.category === category);
+    if (line === undefined) return;
+    draft.removeLine(category);
+    this.clearLineErrors(category);
+    this.offerUndo(draft, line);
+  }
+
   protected discard(): void {
     this.draft().discard();
     this.submitted.set(false);
@@ -318,20 +362,87 @@ export class BudgetPage implements OnInit, OnDestroy, LeaveCheck {
 
   protected async copy(): Promise<void> {
     if (this.busy()) return;
-    const untouched = this.answer()?.hasPlan === false && !this.draft().dirty();
-    if (!untouched && !(await this.askReplace())) return;
-    this.notice.set(null);
-    this.serverErrors.set(null);
-    let result = await this.store.copy(!untouched);
-    if (result.outcome === 'error' && budgetReaction(result.error) === 'notEmpty') {
-      if (!(await this.askReplace())) return;
-      result = await this.store.copy(true);
-    }
+    if (this.answer()?.hasPlan === true) return this.copyOntoPlan();
+    const dirty = this.draft().dirty();
+    if (dirty && !(await this.askReplace())) return;
+    this.clearMessages();
+    const result = await this.store.copy(dirty);
+    if (result.outcome === 'error' && budgetReaction(result.error) === 'notEmpty') return this.copyOntoPlan();
     this.afterWrite(result, null, 'budget.copy.done');
   }
 
   protected retry(): void {
     void this.store.reload();
+  }
+
+  private async copyOntoPlan(): Promise<void> {
+    const mode = await firstValueFrom(openCopyChoice(this.dialog, { month: this.previousMonthName(), dirty: this.draft().dirty() }));
+    if (mode === undefined) return;
+    this.clearMessages();
+    if (mode === 'replace') this.afterWrite(await this.store.copy(true), null, 'budget.copy.done');
+    else await this.merge();
+  }
+
+  private async merge(): Promise<void> {
+    const bookId = this.store.bookId();
+    const current = this.store.budget();
+    if (bookId === null || current === null) return;
+    this.merging.set(true);
+    try {
+      const previous = await firstValueFrom(this.budgetApi.get(bookId, addMonths(current.month, -1), quietReads()));
+      if (this.store.bookId() !== bookId || this.store.month() !== current.month) return;
+      if (!previous.hasPlan) {
+        this.notice.set(this.translate.instant('budget.copy.nothing'));
+        return;
+      }
+      const input = mergePlans(current, previous);
+      this.afterWrite(await this.store.save(input), input, 'budget.copy.merged');
+    } catch {
+      this.notice.set(this.translate.instant('budget.errors.generic'));
+    } finally {
+      this.merging.set(false);
+    }
+  }
+
+  private async fillFromRules(bookId: string, month: string): Promise<void> {
+    const visit = `${bookId}|${month}`;
+    const stillThere = () => this.store.bookId() === bookId && this.month() === month;
+    this.filling.set(visit);
+    try {
+      const rules = await firstValueFrom(this.recurringApi.list(bookId, quietReads()));
+      const input = planFromRules(rules, month);
+      if (input === null || !stillThere()) return;
+      const result = await this.store.save(input);
+      if (!stillThere()) return;
+      if (result.outcome === 'error') {
+        this.notice.set(this.translate.instant('budget.recurring.fillFailed'));
+        return;
+      }
+      this.plans.set(bookId, month, result.budget.hasPlan);
+      this.resetDraft(result.budget, visit);
+    } catch {
+      if (stillThere()) this.notice.set(this.translate.instant('budget.recurring.fillFailed'));
+    } finally {
+      if (this.filling() === visit) this.filling.set(null);
+    }
+  }
+
+  private offerUndo(draft: BudgetDraft, line: DraftLine): void {
+    const revision = draft.revision;
+    this.toast.show({
+      message: this.translate.instant('budget.lines.removed', { name: this.labels.name(line.category) }),
+      action: {
+        label: this.translate.instant('budget.lines.undo'),
+        run: () => {
+          if (this.draft() === draft && draft.revision === revision) draft.restoreLine(line);
+        },
+      },
+    });
+  }
+
+  private clearMessages(): void {
+    this.notice.set(null);
+    this.serverErrors.set(null);
   }
 
   private afterWrite(result: BudgetWriteResult, input: BudgetInput | null, toastKey: string): void {

@@ -21,6 +21,7 @@ import { provideBudget } from './budget/data/provide-budget';
 import { provideDashboard } from './dashboard/data/provide-dashboard';
 import { provideAnalysis } from './analysis/data/provide-analysis';
 import { provideRecurring } from './recurring/data/provide-recurring';
+import { provideReminders } from './reminders/data/provide-reminders';
 import { APP_LANGUAGES, LANGUAGE_NAMES, LanguageService, isAppLanguage } from './i18n/language.service';
 import { MergedTranslateLoader } from './i18n/merged-translate-loader';
 import { provideTranslatedUiText } from './i18n/translated-ui-text';
@@ -63,6 +64,7 @@ export const appConfig: ApplicationConfig = {
     provideAnalysis(),
     provideBudget(),
     provideRecurring(),
+    provideReminders(),
     provideAppInitializer(() => {
       inject(LanguageService);
       void inject(SessionStore).restore();

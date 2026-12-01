@@ -17,12 +17,15 @@ import { nodeDto, summary } from '../../../dashboard/testing';
 import { BooksStore } from '../../../households/data/books.store';
 import { book } from '../../../households/testing';
 import { RecurringApi } from '../../../recurring/data/recurring-api';
+import { RecurringRule } from '../../../recurring/data/models';
+import { BudgetApi } from '../../data/budget-api';
 import { rule } from '../../../recurring/testing';
 import { FAKE_LABELS, TND } from '../../../testing/render-part';
 import { BudgetPlans } from '../../data/budget-plans';
 import { BudgetBusy, BudgetStatus, BudgetStore, BudgetWriteResult } from '../../data/budget.store';
 import { Budget, BudgetInput } from '../../data/models';
 import { AmountSheet, AmountSheetResult } from '../../parts/amount-sheet/amount-sheet';
+import { CopyChoice, CopyMode } from '../../parts/copy-choice/copy-choice';
 import { NO_PLAN, budget, lineDto } from '../../testing';
 import { budgetLeaveGuard } from '../budget-leave.guard';
 import { BudgetPage } from './budget-page';
@@ -54,15 +57,20 @@ function fakeStore(initial: Budget) {
   };
 }
 
-async function renderBudget(initial: Budget = budget(), url = '/budget?mois=2026-11') {
+const RENT = rule('rent', { comment: 'Loyer', starts_on: '2026-10-01' });
+
+async function renderBudget(initial: Budget = budget(), url = '/budget?mois=2026-11', rules: RecurringRule[] = [], previous: Budget = budget()) {
   const store = fakeStore(initial);
   const confirm = { ask: vi.fn<(options: unknown) => Promise<boolean>>().mockResolvedValue(true) };
-  const answers: { next: AmountSheetResult | undefined } = { next: { kind: 'set', text: '650' } };
+  const answers: { next: AmountSheetResult | undefined; copy: CopyMode | undefined } = { next: { kind: 'set', text: '650' }, copy: 'replace' };
   const dialog = {
-    open: vi.fn((component: unknown): { closed: Observable<unknown> } => ({ closed: of(component === AmountSheet ? answers.next : 'health') })),
+    open: vi.fn((component: unknown): { closed: Observable<unknown> } => ({
+      closed: of(component === AmountSheet ? answers.next : component === CopyChoice ? answers.copy : 'health'),
+    })),
   };
+  const budgetApi = { get: vi.fn(() => of(previous)) };
   const plans = { plans: signal<Record<string, boolean>>({ '2026-12': true, '2027-01': false }), load: vi.fn(), set: vi.fn() };
-  const recurringApi = { list: vi.fn(() => of([rule('rent', { comment: 'Loyer', starts_on: '2026-10-01' })])) };
+  const recurringApi = { list: vi.fn(() => of(rules)) };
   const view = await render('<router-outlet />', {
     imports: [RouterOutlet],
     providers: [
@@ -76,6 +84,7 @@ async function renderBudget(initial: Budget = budget(), url = '/budget?mois=2026
       { provide: UiDialog, useValue: dialog },
       { provide: BudgetPlans, useValue: plans },
       { provide: RecurringApi, useValue: recurringApi },
+      { provide: BudgetApi, useValue: budgetApi },
     ],
   });
   TestBed.inject(TranslateService).setTranslation('fr', fr);
@@ -88,7 +97,7 @@ async function renderBudget(initial: Budget = budget(), url = '/budget?mois=2026
     await new Promise((resolve) => setTimeout(resolve));
     view.detectChanges();
   };
-  return { ...view, store, confirm, dialog, router, settle, answers, plans, recurringApi, toasts: () => TestBed.inject(UiToast).toasts() };
+  return { ...view, store, confirm, dialog, router, settle, answers, plans, recurringApi, budgetApi, toasts: () => TestBed.inject(UiToast).toasts() };
 }
 
 const strip = () => screen.getByRole('navigation', { name: fr.budget.strip.label });
@@ -202,11 +211,30 @@ describe('BudgetPage (spec 008 REQ-5.1, 5.6–5.9; spec 009 REQ-9.1–9.7)', () 
     expect(screen.getByRole('heading', { name: fr.budget.table.title })).toBeTruthy();
   });
 
-  it('confirms the replacement of an existing plan', async () => {
+  it('offers to overwrite or merge a month that has a plan (spec 010 REQ-3.8)', async () => {
     const view = await renderBudget();
     await copyFromMenu(view);
-    expect(view.confirm.ask).toHaveBeenCalledWith(expect.objectContaining({ title: fr.budget.copy.replaceTitle }));
+    expect(view.dialog.open).toHaveBeenCalledWith(CopyChoice, expect.anything());
     expect(view.store.copy).toHaveBeenCalledWith(true);
+  });
+
+  it('merges by saving the current amounts plus what only the previous month has', async () => {
+    const previous = budget({ lines: [lineDto('food', { planned: 1 }), lineDto('health', { planned: 70000 })] });
+    const view = await renderBudget(budget(), '/budget?mois=2026-11', [], previous);
+    view.answers.copy = 'merge';
+    await copyFromMenu(view);
+    expect(view.budgetApi.get).toHaveBeenCalledWith('b1', '2026-10', expect.anything());
+    expect(view.store.copy).not.toHaveBeenCalled();
+    expect(view.store.save.mock.calls[0][0].lines).toContainEqual({ category: 'food', planned: 600000 });
+    expect(view.store.save.mock.calls[0][0].lines).toContainEqual({ category: 'health', planned: 70000 });
+  });
+
+  it('changes nothing when the choice is cancelled', async () => {
+    const view = await renderBudget();
+    view.answers.copy = undefined;
+    await copyFromMenu(view);
+    expect(view.store.copy).not.toHaveBeenCalled();
+    expect(view.store.save).not.toHaveBeenCalled();
   });
 
   it('says when the previous month has no budget', async () => {
@@ -264,11 +292,72 @@ describe('BudgetPage (spec 008 REQ-5.1, 5.6–5.9; spec 009 REQ-9.1–9.7)', () 
     expect(await view.router.navigateByUrl('/ailleurs')).toBe(false);
   });
 
-  it('shows the rules already known for a future month (REQ-9.7)', async () => {
-    const view = await renderBudget(NO_PLAN, '/budget?mois=2027-01');
-    expect(view.recurringApi.list).toHaveBeenCalledWith('b1', expect.anything());
-    expect(screen.getByRole('heading', { name: /Déjà connu pour/ })).toBeTruthy();
-    expect(view.container.textContent).toContain('Loyer');
+  describe('with recurring rules (spec 010 REQ-3, REQ-4)', () => {
+    beforeEach(() => vi.useFakeTimers({ now: new Date('2026-11-26T10:00:00Z'), toFake: ['Date'] }));
+    afterEach(() => vi.useRealTimers());
+
+    it('saves a plan made of the rules when a month without one is opened', async () => {
+      const view = await renderBudget({ ...NO_PLAN, month: '2027-01' }, '/budget?mois=2027-01', [RENT]);
+      expect(view.store.save).toHaveBeenCalledTimes(1);
+      expect(view.store.save.mock.calls[0][0].lines).toEqual([{ category: 'food.groceries', planned: 850000 }]);
+    });
+
+    it('never writes a past month, nor a month where no rule is due', async () => {
+      const past = await renderBudget({ ...NO_PLAN, month: '2026-10' }, '/budget?mois=2026-10', [RENT]);
+      expect(past.store.save).not.toHaveBeenCalled();
+    });
+
+    it('keeps the empty state when no rule is due', async () => {
+      const view = await renderBudget(NO_PLAN);
+      expect(view.store.save).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: fr.budget.empty.fresh })).toBeTruthy();
+    });
+
+    it('shows the empty state with the error when the automatic creation fails', async () => {
+      const view = await renderBudget({ ...NO_PLAN, month: '2026-11' }, '/budget?mois=2026-11', [RENT]);
+      view.store.save.mockResolvedValue({ outcome: 'error', error: failure('http.offline', 0) });
+      await view.router.navigateByUrl('/budget?mois=2026-12');
+      view.store.budget.set({ ...NO_PLAN, month: '2026-12' });
+      await view.settle();
+      await view.settle();
+      expect(screen.getByText(fr.budget.recurring.fillFailed)).toBeTruthy();
+      expect(screen.getByRole('button', { name: fr.budget.empty.fresh })).toBeTruthy();
+    });
+
+    it('marks the lines that include a live rule', async () => {
+      await renderBudget(budget(), '/budget?mois=2026-11', [RENT]);
+      expect(screen.getAllByRole('img', { name: fr.budget.lines.recurring })).toHaveLength(1);
+    });
+
+    it('removes a line from the table and restores it with « Annuler »', async () => {
+      const view = await renderBudget();
+      screen.getByRole('button', { name: 'Supprimer la ligne Nom food' }).click();
+      view.detectChanges();
+      expect(screen.queryByRole('button', { name: /^Nom food,/ })).toBeNull();
+      expect(screen.getByRole('status').textContent).toContain('1 modification');
+      const [toast] = view.toasts();
+      expect(toast.message).toBe('« Nom food » supprimée du budget');
+      expect(toast.duration).toBe(5000);
+      toast.action?.run();
+      view.detectChanges();
+      expect(screen.getByRole('button', { name: /^Nom food,/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: fr.budget.saveBar.discard })).toBeNull();
+    });
+
+    it('does not restore a line once the draft was discarded', async () => {
+      const view = await renderBudget();
+      screen.getByRole('button', { name: 'Supprimer la ligne Nom food' }).click();
+      view.detectChanges();
+      screen.getByRole('button', { name: fr.budget.saveBar.discard }).click();
+      view.detectChanges();
+      screen.getByRole('button', { name: 'Supprimer la ligne Nom transport' }).click();
+      view.detectChanges();
+      view.toasts()[0].action?.run();
+      view.detectChanges();
+      expect(screen.getAllByRole('button', { name: /^Nom .*, prévu/ })).toHaveLength(3);
+      expect(screen.getByRole('button', { name: /^Nom food,/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^Nom transport,/ })).toBeNull();
+    });
   });
 
   it('updates the forecast while the income and saving are edited', async () => {

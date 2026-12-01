@@ -14,6 +14,7 @@ export interface UiDialogConfig<D> {
   readonly presentation?: UiDialogPresentation;
   readonly role?: 'dialog' | 'alertdialog';
   readonly autoFocus?: string;
+  readonly ariaModal?: boolean;
 }
 
 export interface UiDialogContext {
@@ -45,6 +46,7 @@ export class UiDialog {
       autoFocus: config.autoFocus ?? 'first-tabbable',
       maxHeight: PANE_MAX_BLOCK_SIZE,
       restoreFocus: true,
+      ariaModal: config.ariaModal ?? false,
       panelClass: ['ui-dialog-pane', `ui-dialog-pane--${config.size ?? 'md'}`, ...(sheet ? ['ui-dialog-pane--sheet'] : [])],
       backdropClass: 'ui-overlay-backdrop',
       positionStrategy: sheet ? this.overlay.position().global().centerHorizontally().bottom('0') : undefined,

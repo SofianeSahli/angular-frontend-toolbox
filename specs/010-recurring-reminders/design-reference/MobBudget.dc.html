@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Budget — prévision du mois</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/23d1d29ff2fce2123df00f4c614b0bfe">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#1D4E89}a:hover{color:#163d6c}
+</style>
+</helmet>
+<div class="o-root" style="width: 390px; height: 1270px; position: relative; overflow: hidden; background: #FBF8F3; font-family: Inter, sans-serif; color: #1C1A17">
+<dc-import name="TopBar" title="Budget" notif-count="{{ notifCount }}" on-notif="{{ openSheet }}" hint-size="390px,56px"></dc-import>
+<div style="padding: 0 16px 112px; display: flex; flex-direction: column; gap: 16px">
+
+<nav aria-label="Mois du budget" style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 2px">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="6">
+<a href="{{m.href}}" aria-current="{{m.current}}" aria-label="{{m.aria}}" style="{{m.style}}"><span aria-hidden="true" style="{{m.dot}}"></span>{{m.label}}</a>
+</sc-for>
+</nav>
+
+
+<section class="ui-card" style="padding: 16px; display: flex; flex-direction: column; gap: 14px" aria-label="Vue du mois">
+<div role="radiogroup" aria-label="Vue" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #F3EEE6">
+<button type="button" role="radio" aria-checked="{{planChecked}}" onClick="{{ showPlan }}" style="{{planTab}}">Prévu</button>
+<button type="button" role="radio" aria-checked="{{realChecked}}" onClick="{{ showReal }}" style="{{realTab}}">Réel</button>
+</div>
+
+<sc-if value="{{ isPlan }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 14px; color: #6B6358">Revenu prévu après dépenses</span><span class="{{planBadgeClass}}">{{planBadge}}</span></div>
+<span class="num" style="font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.02em; color: {{planLeftColor}}">{{planLeft}}<span style="font-size: 20px; font-weight: 500; margin-left: 6px; color: #6B6358">DT</span></span>
+<div role="img" aria-label="{{planBarAria}}" style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px"><span style="{{barSpend}}"></span><span style="{{barSave}}"></span><span style="{{barLeft}}"></span></div>
+<div class="num" style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #6B6358">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #57534E"></span>Dépenses {{planSpend}}</span>
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #1D4E89"></span>Épargne {{planSave}}</span>
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #8FA35C"></span>Reste {{planRest}}</span>
+</div>
+<button type="button" aria-expanded="{{detailExpanded}}" onClick="{{ toggleDetail }}" style="align-self: flex-start; min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: transparent; font: 500 14px Inter, sans-serif; color: #1D4E89; display: flex; align-items: center; gap: 4px">{{detailLabel}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{detailChevron}}"></path></svg></button>
+<sc-if value="{{ detail }}" hint-placeholder-val="{{ false }}">
+<dl class="num" style="margin: 0; padding: 12px; border-radius: 12px; background: #FBF8F3; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+<div style="display: flex; justify-content: space-between"><dt>Revenu prévu</dt><dd style="margin: 0; font-weight: 600">2 800 DT</dd></div>
+<div style="display: flex; justify-content: space-between"><dt>− Dépenses prévues</dt><dd style="margin: 0">{{planSpend}} DT</dd></div>
+<div style="display: flex; justify-content: space-between"><dt>− Épargne prévue</dt><dd style="margin: 0">{{planSave}} DT</dd></div>
+<div style="display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid #E7E0D5; font-weight: 600"><dt>= Reste après dépenses</dt><dd style="margin: 0; color: {{planLeftColor}}">{{planLeft}} DT</dd></div>
+</dl>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isReal }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 14px; color: #6B6358">Reste à dépenser</span><span class="ui-badge ui-badge--success">Dans le rythme</span></div>
+<span class="num" style="font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.02em">{{realLeft}}<span style="font-size: 20px; font-weight: 500; margin-left: 6px; color: #6B6358">DT</span></span>
+<div class="ui-progress" role="progressbar" aria-valuenow="{{realPct}}" aria-valuemin="0" aria-valuemax="100" aria-label="{{realAria}}"><div class="ui-progress__bar" style="{{realBar}}"></div></div>
+<div class="num" style="display: flex; justify-content: space-between; font-size: 13px"><span>{{realLine}}</span><span style="color: #6B6358">4 j restants</span></div>
+</div>
+</sc-if>
+
+<div class="num" style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #E7E0D5; font-size: 13px; color: #6B6358">
+<span>Revenu reçu</span>
+<span style="display: flex; align-items: center; gap: 6px"><span><strong style="color: #1C1A17; font-weight: 600">{{received}}</strong> / 2 800 DT</span><sc-if value="{{ incomeFull }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2D7A4C" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="Reçu en entier"><path d="M5 12l5 5 9-10"></path></svg></sc-if><sc-if value="{{ incomeWaiting }}" hint-placeholder-val="{{ false }}"><span class="ui-badge ui-badge--warning">À confirmer</span></sc-if></span>
+</div>
+</section>
+
+<section aria-labelledby="h-lines">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px"><h2 id="h-lines" class="ui-h3" style="margin: 0">Ligne par ligne</h2><span style="display: flex; align-items: center; gap: 4px"><a href="CategoryPicker.dc.html" style="min-height: 44px; box-sizing: border-box; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid #1D4E89; color: #1D4E89; font: 500 14px Inter, sans-serif; display: flex; align-items: center; gap: 4px; text-decoration: none" aria-label="Ajouter une ligne au budget"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Ligne</a><button type="button" style="min-height: 44px; border: 0; background: transparent; padding: 0 6px; font: 500 14px Inter, sans-serif; color: #1D4E89">Modifier</button><button type="button" aria-label="Plus d'actions : copier le budget d'octobre" aria-haspopup="menu" style="width: 44px; height: 44px; margin-right: -12px; border: 0; background: transparent; color: #6B6358; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button></span></div>
+<div class="ui-card" style="padding: 0; overflow: hidden">
+<div class="num" role="row" style="display: grid; grid-template-columns: minmax(0, 1fr) 54px 54px 50px 32px; gap: 6px; padding: 10px 12px 10px 16px; font-size: 12px; font-weight: 600; color: #6B6358; background: #FBF8F3; border-bottom: 1px solid #E7E0D5"><span>Catégorie</span><span style="text-align: right">Prévu</span><span style="text-align: right">Réel</span><span style="text-align: right">Écart</span><span class="ui-sr">Supprimer</span></div>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="8">
+<div class="num" style="{{l.rowStyle}}">
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 6px; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500">{{l.name}}</span><sc-if value="{{ l.rec }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B6358" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Inclut une récurrente" style="flex: none"><path d="M17 2l4 4-4 4"></path><path d="M3 11V9a3 3 0 0 1 3-3h15"></path><path d="M7 22l-4-4 4-4"></path><path d="M21 13v2a3 3 0 0 1-3 3H3"></path></svg></sc-if><sc-if value="{{ l.saving }}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: #EAF0F7; color: #163D6C">Épargne</span></sc-if></span>
+<span aria-hidden="true" style="display: block; height: 4px; border-radius: 2px; background: #EFE9DF"><span style="{{l.bar}}"></span></span>
+</span>
+<span style="text-align: right">{{l.plan}}</span>
+<span style="text-align: right; font-weight: 600; color: {{l.realColor}}">{{l.real}}</span>
+<span style="text-align: right; color: {{l.gapColor}}">{{l.gap}}</span>
+<button type="button" onClick="{{ l.remove }}" aria-label="{{l.removeLabel}}" style="width: 44px; height: 44px; margin: 0 -6px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #8F877A; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M10 11v6M14 11v6"></path><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path><path d="M9 7V4h6v3"></path></svg></button>
+</div>
+</sc-for>
+<div class="num" style="display: grid; grid-template-columns: minmax(0, 1fr) 54px 54px 50px 32px; gap: 6px; padding: 12px 12px 12px 16px; font-size: 14px; border-top: 1px solid #E7E0D5"><span style="color: #6B6358">Hors budget · 2 opérations</span><span style="text-align: right; color: #6B6358">—</span><span style="text-align: right; font-weight: 600">21</span><span style="text-align: right; color: #6B6358">—</span><span></span></div>
+<div class="num" style="display: grid; grid-template-columns: minmax(0, 1fr) 54px 54px 50px 32px; gap: 6px; padding: 12px 12px 12px 16px; font-size: 14px; font-weight: 600; background: #F3EEE6"><span>Total</span><span style="text-align: right">{{totalPlan}}</span><span style="text-align: right">{{totalReal}}</span><span style="text-align: right">{{totalGap}}</span><span></span></div>
+</div>
+<p style="margin: 8px 4px 0; font-size: 13px; line-height: 19px; color: #6B6358">Montants en DT. Un dépassement ne compense jamais une autre ligne.</p>
+</section>
+</div>
+
+<sc-if value="{{ hasUndo }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 100px; z-index: 10; min-height: 52px; box-sizing: border-box; padding: 4px 4px 4px 16px; border-radius: 14px; background: #1C1A17; color: #FFFFFF; font-size: 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 20px rgba(28,26,23,0.25)">
+<span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{undoLabel}}</span>
+<button type="button" onClick="{{ undo }}" style="flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #C7D8EE; font: 600 14px Inter, sans-serif; cursor: pointer">Annuler</button>
+</div>
+</sc-if>
+
+<div style="position: absolute; left: 0; bottom: 0"><dc-import name="TabBar" active="budget" hint-size="390px,84px"></dc-import></div>
+
+<sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: 20; background: rgba(28,26,23,0.45)" onClick="{{ closeSheet }}"></div>
+<div role="dialog" aria-modal="true" aria-labelledby="rec-title" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 900px; overflow-y: auto; box-sizing: border-box; padding: 8px 16px 28px; border-radius: 20px 20px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -8px 30px rgba(28,26,23,0.18)">
+<span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #D9D2C6"></span>
+<div style="display: flex; align-items: flex-start; gap: 8px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span class="ui-caption" style="text-transform: uppercase">1er novembre · opérations récurrentes</span>
+<h2 id="rec-title" class="ui-h3" style="margin: 0">Nous sommes le 1er du mois</h2>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: #6B6358">{{sheetIntro}}</p>
+</div>
+<button type="button" onClick="{{ closeSheet }}" aria-label="Fermer" style="flex: none; width: 44px; height: 44px; margin: -4px -10px 0 0; border: 0; border-radius: 10px; background: transparent; color: #6B6358; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+
+<sc-for list="{{pendingRec}}" as="r" hint-placeholder-count="4">
+<div style="padding: 12px; border: 1px solid #E7E0D5; border-radius: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span class="ui-icon-tile" aria-hidden="true" style="{{r.tile}}"><sc-if value="{{ r.income }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7L7 17M7 9v8h8"></path></svg></sc-if><sc-if value="{{ r.expense }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"></path></svg></sc-if></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; font-size: 15px">{{r.name}}</strong><span style="font-size: 13px; color: #6B6358">{{r.meta}}</span></span>
+<span class="num" style="flex: none; font-weight: 600; font-size: 15px; color: {{r.amountColor}}">{{r.amountLabel}}</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 20px">{{r.question}}</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" class="ui-button ui-button--primary" onClick="{{ r.confirm }}" aria-label="{{r.yesAria}}">{{r.yes}}</button>
+<button type="button" class="ui-button ui-button--secondary" onClick="{{ r.later }}" aria-label="{{r.laterAria}}">Pas encore</button>
+</div>
+</div>
+</sc-for>
+
+<sc-if value="{{ sheetDone }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; border-radius: 14px; background: #EEF3E6; display: flex; gap: 12px; align-items: flex-start">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D7A4C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M5 12l5 5 9-10"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><strong style="font-weight: 600">Tout est à jour</strong><span style="font-size: 14px; line-height: 20px; color: #3F3A33">{{doneText}}</span></span>
+</div>
+</sc-if>
+
+<button type="button" class="ui-button ui-button--ghost" onClick="{{ closeSheet }}" style="align-self: stretch">{{closeLabel}}</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"recurringPrompt":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1270}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = {
+view: 'plan', detail: false,
+sheet: !!props.recurringPrompt,
+rec: { salaire: 'pending', loyer: 'pending', internet: 'pending', epargne: 'pending' },
+deleted: {}, undo: null
+};
+}
+renderVals() {
+var self = this;
+var st = this.state;
+function fmt(n) { return String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function signed(n) { return n < 0 ? '−' + fmt(n) : (n === 0 ? '0' : '+' + fmt(n)); }
+var ms = [['sept.', 'Clos', 'done'], ['oct.', 'Clos', 'done'], ['nov.', 'En cours', 'now'], ['déc.', 'Prévu', 'planned'], ['janv.', 'À faire', 'empty'], ['févr.', 'À faire', 'empty']];
+var dotColor = { done: '#8F877A', now: '#8FA35C', planned: '#1D4E89', empty: 'transparent' };
+var months = ms.map(function (m) {
+var on = m[2] === 'now';
+return {
+label: m[0], current: on ? 'page' : 'false', aria: m[0] + ' : ' + m[1],
+href: m[0] === 'janv.' ? 'MobBudgetFuture.dc.html' : 'MobBudget.dc.html',
+style: 'flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; font-weight: ' + (on ? '600' : '500') + '; ' + (on ? 'background: #1C1A17; color: #FFFFFF; border: 1px solid #1C1A17' : 'background: #FFFFFF; color: #1C1A17; border: 1px ' + (m[2] === 'empty' ? 'dashed #C9C1B4' : 'solid #E7E0D5')),
+dot: 'width: 7px; height: 7px; border-radius: 50%; background: ' + dotColor[m[2]] + '; border: 1px solid ' + (m[2] === 'empty' ? '#8F877A' : dotColor[m[2]])
+};
+});
+
+// Récurrentes du 1er : confirmées par l'utilisateur avant d'entrer dans le réel.
+var recDefs = [
+{ id: 'salaire', name: 'Salaire', meta: 'Revenu · chaque 1er du mois', amount: 2800, income: true },
+{ id: 'loyer', name: 'Loyer', meta: 'Loyer · chaque 1er du mois', amount: 650, line: 'loyer' },
+{ id: 'internet', name: 'Abonnement Internet', meta: 'Factures · chaque 1er du mois', amount: 60, line: 'factures' },
+{ id: 'epargne', name: 'Virement épargne', meta: 'Compte épargne · chaque 1er du mois', amount: 200, line: 'epargne' }
+];
+var setRec = function (id, val) { var r = Object.assign({}, self.state.rec); r[id] = val; self.setState({ rec: r }); };
+var addByLine = {};
+var received = 0;
+recDefs.forEach(function (d) {
+if (st.rec[d.id] !== 'done') return;
+if (d.income) received += d.amount; else addByLine[d.line] = (addByLine[d.line] || 0) + d.amount;
+});
+var pendingRec = recDefs.filter(function (d) { return st.rec[d.id] === 'pending'; }).map(function (d) {
+return {
+name: d.name, meta: d.meta, income: !!d.income, expense: !d.income,
+amountLabel: (d.income ? '+' : '−') + fmt(d.amount) + ' DT',
+amountColor: d.income ? '#2D5016' : '#1C1A17',
+tile: 'color: ' + (d.income ? '#2D7A4C' : '#57534E'),
+question: d.income ? 'Avez-vous reçu ' + fmt(d.amount) + ' DT ?' : 'Cette dépense a-t-elle été faite ?',
+yes: d.income ? 'Oui, reçu' : 'Oui, payé',
+yesAria: (d.income ? 'Oui, reçu : ' : 'Oui, payé : ') + d.name + ' ' + fmt(d.amount) + ' DT',
+laterAria: 'Pas encore : ' + d.name,
+confirm: function () { setRec(d.id, 'done'); },
+later: function () { setRec(d.id, 'later'); }
+};
+});
+var notDone = recDefs.filter(function (d) { return st.rec[d.id] !== 'done'; }).length;
+var later = recDefs.filter(function (d) { return st.rec[d.id] === 'later'; }).length;
+
+var raw = [
+['alim', 'Alimentation', 850, 712, false], ['cafe', 'Cafés & resto', 120, 134, false], ['transport', 'Transport', 150, 96, false],
+['factures', 'Factures (STEG, SONEDE, Internet)', 250, 130, false, true], ['loyer', 'Loyer', 650, 0, false, true], ['sante', 'Santé', 200, 40, false],
+['divers', 'Divers', 280, 0, false], ['epargne', 'Compte épargne', 200, 0, true, true]
+];
+var visible = raw.filter(function (r) { return !st.deleted[r[0]]; });
+var totalPlan = 0, totalReal = 21, planSpend = 0, planSave = 0;
+var lines = visible.map(function (r, i) {
+var real = r[3] + (addByLine[r[0]] || 0);
+totalPlan += r[2]; totalReal += real;
+if (r[4]) planSave += r[2]; else planSpend += r[2];
+var gap = r[2] - real;
+var over = gap < 0;
+var pct = Math.min(100, Math.round(real / r[2] * 100));
+return {
+name: r[1], saving: r[4], rec: !!r[5], plan: fmt(r[2]), real: fmt(real),
+gap: signed(gap),
+realColor: over ? '#B8443A' : '#1C1A17',
+gapColor: over ? '#B8443A' : '#6B6358',
+removeLabel: 'Supprimer la ligne ' + r[1],
+remove: function () { var d = Object.assign({}, self.state.deleted); d[r[0]] = true; self.setState({ deleted: d, undo: { id: r[0], name: r[1] } }); },
+bar: 'display: block; height: 4px; border-radius: 2px; width: ' + pct + '%; background: ' + (over ? 'repeating-linear-gradient(135deg, #B8443A 0 4px, #D9867D 4px 8px)' : (r[4] ? '#1D4E89' : (pct >= 85 ? '#B7791F' : '#4E6B1F'))),
+rowStyle: 'display: grid; grid-template-columns: minmax(0, 1fr) 54px 54px 50px 32px; gap: 6px; align-items: center; padding: 6px 12px 6px 16px; font-size: 14px; min-height: 56px; box-sizing: border-box; ' + (i < visible.length - 1 ? 'border-bottom: 1px solid #F3EEE6' : '')
+};
+});
+var income = 2800;
+var planLeftN = income - planSpend - planSave;
+var realLeftN = totalPlan - totalReal;
+var realPct = totalPlan > 0 ? Math.min(100, Math.round(totalReal / totalPlan * 100)) : 0;
+
+var segOff = 'min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: #1C1A17; font: 500 14px Inter, sans-serif; cursor: pointer; ';
+var segOn = 'background: #FFFFFF; font-weight: 600; box-shadow: 0 1px 2px rgba(28,26,23,0.12)';
+var plan = st.view === 'plan';
+var nPending = pendingRec.length;
+return {
+months: months, lines: lines,
+isPlan: plan, isReal: !plan,
+planChecked: plan ? 'true' : 'false', realChecked: plan ? 'false' : 'true',
+planTab: segOff + (plan ? segOn : ''), realTab: segOff + (plan ? '' : segOn),
+showPlan: function () { self.setState({ view: 'plan' }); },
+showReal: function () { self.setState({ view: 'real' }); },
+detail: st.detail, detailExpanded: st.detail ? 'true' : 'false',
+detailLabel: st.detail ? 'Masquer le détail' : 'Voir le détail',
+detailChevron: st.detail ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+toggleDetail: function () { self.setState({ detail: !st.detail }); },
+
+planLeft: signed(planLeftN), planLeftColor: planLeftN < 0 ? '#B8443A' : '#2D5016',
+planBadge: planLeftN < 0 ? 'Déficit' : 'Équilibré',
+planBadgeClass: 'ui-badge ' + (planLeftN < 0 ? 'ui-badge--danger' : 'ui-badge--success'),
+planSpend: fmt(planSpend), planSave: fmt(planSave), planRest: fmt(Math.max(0, planLeftN)),
+planBarAria: 'Revenu prévu 2 800 DT : dépenses ' + fmt(planSpend) + ', épargne ' + fmt(planSave) + ', reste ' + signed(planLeftN),
+barSpend: 'flex: ' + planSpend + '; background: #57534E',
+barSave: 'flex: ' + planSave + '; background: #1D4E89',
+barLeft: 'flex: ' + Math.max(0, planLeftN) + '; background: #8FA35C',
+
+realLeft: fmt(realLeftN), realPct: String(realPct),
+realAria: 'Dépensé : ' + realPct + ' % du prévu',
+realBar: 'width: ' + realPct + '%',
+realLine: fmt(totalReal) + ' / ' + fmt(totalPlan) + ' DT dépensés · ' + realPct + ' %',
+
+received: fmt(received), incomeFull: received >= income, incomeWaiting: received < income,
+totalPlan: fmt(totalPlan), totalReal: fmt(totalReal), totalGap: fmt(realLeftN),
+
+hasUndo: !!st.undo,
+undoLabel: st.undo ? '« ' + st.undo.name + ' » supprimée du budget' : '',
+undo: function () { if (!self.state.undo) return; var d = Object.assign({}, self.state.deleted); delete d[self.state.undo.id]; self.setState({ deleted: d, undo: null }); },
+
+notifCount: notDone,
+openSheet: function () {
+var r = Object.assign({}, self.state.rec);
+Object.keys(r).forEach(function (k) { if (r[k] === 'later') r[k] = 'pending'; });
+self.setState({ rec: r, sheet: true });
+},
+closeSheet: function () { self.setState({ sheet: false }); },
+sheetOpen: st.sheet,
+pendingRec: pendingRec,
+sheetIntro: nPending > 0 ? (nPending > 1 ? nPending + ' opérations récurrentes étaient prévues aujourd\'hui. Confirmez celles qui ont eu lieu : elles passeront dans le réel.' : '1 opération récurrente était prévue aujourd\'hui. Confirmez-la si elle a eu lieu : elle passera dans le réel.') : 'Les opérations récurrentes prévues aujourd\'hui ont été traitées.',
+sheetDone: nPending === 0,
+doneText: later > 0 ? 'Les montants confirmés sont dans le réel. ' + later + (later > 1 ? ' opérations reportées : nous vous les redemanderons demain.' : ' opération reportée : nous vous la redemanderons demain.') : 'Les montants confirmés sont maintenant dans le réel.',
+closeLabel: nPending > 0 ? 'Plus tard' : 'Fermer'
+};
+}
+}
+</script>
+</body>
+</html>

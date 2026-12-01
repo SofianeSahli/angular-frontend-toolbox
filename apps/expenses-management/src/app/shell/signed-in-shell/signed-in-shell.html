@@ -17,6 +17,9 @@
       <ui-icon name="list" />
       {{ 'shell.operations' | translate }}
     </a>
+    @if (book()) {
+      <app-reminder-bell variant="rail" />
+    }
     <ui-rail-section [label]="'shell.drawer.planning' | translate">
       <a uiRailItem routerLink="/budget" routerLinkActive ariaCurrentWhenActive="page">
         <ui-icon name="wallet" />
@@ -63,6 +66,9 @@
       </button>
     } @else {
       <span uiTopBarTitle class="signed-in-shell__title">{{ titleKey() ? (titleKey() | translate) : '' }}</span>
+    }
+    @if (book()) {
+      <app-reminder-bell uiTopBarTrailing />
     }
     <a uiTopBarTrailing routerLink="/compte" class="signed-in-shell__avatar" [attr.aria-label]="'shell.account' | translate">
       <ui-avatar [name]="account()?.name ?? ''" size="sm" decorative />

@@ -1063,7 +1063,12 @@
       "add": "Add a line to the budget",
       "short": "Line",
       "empty": "No line yet.",
-      "rowLabel": "{{name}}, planned {{planned}}, spent {{spent}}"
+      "rowLabel": "{{name}}, planned {{planned}}, spent {{spent}}",
+      "remove": "Delete the {{name}} line",
+      "removed": "“{{name}}” removed from the budget",
+      "undo": "Undo",
+      "removeColumn": "Delete",
+      "recurring": "Includes a recurring operation"
     },
     "status": {
       "over": "Over budget"
@@ -1074,7 +1079,16 @@
       "replaceMessage": "This month's budget will be replaced by the previous month's.",
       "replaceConfirm": "Replace",
       "nothing": "The previous month has no budget",
-      "from": "Copy {{month}}'s budget"
+      "from": "Copy {{month}}'s budget",
+      "choice": {
+        "title": "Copy the {{month}} budget",
+        "replaceText": "Overwrite: this month becomes the previous month’s budget.",
+        "mergeText": "Merge: this month’s amounts are kept and missing lines are added.",
+        "unsaved": "Unsaved changes will be lost.",
+        "replace": "Overwrite",
+        "merge": "Merge"
+      },
+      "merged": "Budgets merged"
     },
     "leave": {
       "title": "Leave without saving?",
@@ -1164,11 +1178,6 @@
       "apply": "Apply",
       "remove": "Remove the line"
     },
-    "known": {
-      "title": "Already known for {{month}}",
-      "link": "Recurring",
-      "total": "{{amount}} of fixed expenses already committed"
-    },
     "aheadLimit": "A budget can be prepared up to 12 months ahead.",
     "forecast": {
       "title": "Expected income after spending",
@@ -1213,6 +1222,10 @@
       "total": "Total",
       "left": "Left to spend",
       "note": "Amounts in {{currency}}. Overspending never offsets another line."
+    },
+    "recurring": {
+      "fillFailed": "The recurring operations could not be added to the budget.",
+      "syncFailed": "The budget was not updated for: {{months}}."
     }
   },
   "recurring": {
@@ -1320,5 +1333,30 @@
       "title": "Who added what",
       "note": "What each person entered, not who paid."
     }
+  },
+  "reminders": {
+    "title": "Reminders",
+    "bell": "Reminders: {{count}} to confirm",
+    "bellNone": "Reminders: nothing to confirm",
+    "back": "Back",
+    "close": "Close",
+    "date": "{{date}} · recurring operations",
+    "firstDay": "1",
+    "heading": "It is day {{day}} of the month",
+    "introOne": "1 recurring operation to confirm. Confirm it if it happened.",
+    "introMany": "{{count}} recurring operations to confirm. Confirm those that happened.",
+    "questionExpense": "Was this expense paid?",
+    "questionIncome": "Did you receive {{amount}}?",
+    "yesExpense": "Yes, paid",
+    "yesIncome": "Yes, received",
+    "later": "Not yet",
+    "done": "All up to date",
+    "postponedOne": "1 operation postponed: it stays on the bell.",
+    "postponedMany": "{{count}} operations postponed: they stay on the bell.",
+    "seeBudget": "See the budget",
+    "loading": "Loading reminders…",
+    "loadError": "Could not load the reminders.",
+    "retry": "Try again",
+    "note": "These operations already count in the actual budget. “Not yet” asks again next time you open the list."
   }
 }

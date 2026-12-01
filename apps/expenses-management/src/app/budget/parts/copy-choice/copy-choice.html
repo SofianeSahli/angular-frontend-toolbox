@@ -1,0 +1,13 @@
+<ui-dialog-header [title]="'budget.copy.choice.title' | translate: { month: data.month }" />
+<div uiDialogBody>
+  <p>{{ 'budget.copy.choice.replaceText' | translate }}</p>
+  <p class="m-0">{{ 'budget.copy.choice.mergeText' | translate }}</p>
+  @if (data.dirty) {
+  <p class="mb-0 mt-3">{{ 'budget.copy.choice.unsaved' | translate }}</p>
+  }
+</div>
+<div uiDialogFooter>
+  <button uiButton variant="ghost" type="button" (click)="context.close()">{{ 'budget.cancel' | translate }}</button>
+  <button uiButton variant="secondary" type="button" (click)="context.close('replace')">{{ 'budget.copy.choice.replace' | translate }}</button>
+  <button uiButton variant="primary" type="button" (click)="context.close('merge')">{{ 'budget.copy.choice.merge' | translate }}</button>
+</div>

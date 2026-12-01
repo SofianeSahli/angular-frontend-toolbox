@@ -1063,7 +1063,12 @@
       "add": "Ajouter une ligne au budget",
       "short": "Ligne",
       "empty": "Aucune ligne pour l'instant.",
-      "rowLabel": "{{name}}, prévu {{planned}}, dépensé {{spent}}"
+      "rowLabel": "{{name}}, prévu {{planned}}, dépensé {{spent}}",
+      "remove": "Supprimer la ligne {{name}}",
+      "removed": "« {{name}} » supprimée du budget",
+      "undo": "Annuler",
+      "removeColumn": "Supprimer",
+      "recurring": "Inclut une récurrente"
     },
     "status": {
       "over": "Dépassé"
@@ -1074,7 +1079,16 @@
       "replaceMessage": "Le budget de ce mois sera remplacé par celui du mois précédent.",
       "replaceConfirm": "Remplacer",
       "nothing": "Le mois précédent n'a pas de budget",
-      "from": "Copier le budget de {{month}}"
+      "from": "Copier le budget de {{month}}",
+      "choice": {
+        "title": "Copier le budget de {{month}}",
+        "replaceText": "Écraser : ce mois devient le budget du mois précédent.",
+        "mergeText": "Fusionner : les montants de ce mois sont gardés, les lignes manquantes sont ajoutées.",
+        "unsaved": "Les modifications non enregistrées seront perdues.",
+        "replace": "Écraser",
+        "merge": "Fusionner"
+      },
+      "merged": "Budgets fusionnés"
     },
     "leave": {
       "title": "Quitter sans enregistrer ?",
@@ -1164,11 +1178,6 @@
       "apply": "Valider",
       "remove": "Retirer la ligne"
     },
-    "known": {
-      "title": "Déjà connu pour {{month}}",
-      "link": "Récurrentes",
-      "total": "{{amount}} de dépenses fixes déjà engagées"
-    },
     "aheadLimit": "On peut préparer un budget jusqu'à 12 mois à l'avance.",
     "forecast": {
       "title": "Revenu prévu après dépenses",
@@ -1213,6 +1222,10 @@
       "total": "Total",
       "left": "Reste à dépenser",
       "note": "Montants en {{currency}}. Un dépassement ne compense jamais une autre ligne."
+    },
+    "recurring": {
+      "fillFailed": "Les opérations récurrentes n'ont pas pu être ajoutées au budget.",
+      "syncFailed": "Le budget n'a pas été mis à jour pour : {{months}}."
     }
   },
   "recurring": {
@@ -1320,5 +1333,30 @@
       "title": "Qui a ajouté quoi",
       "note": "Ce qui a été saisi par chacun, pas qui a payé."
     }
+  },
+  "reminders": {
+    "title": "Rappels",
+    "bell": "Rappels : {{count}} à confirmer",
+    "bellNone": "Rappels : rien à confirmer",
+    "back": "Retour",
+    "close": "Fermer",
+    "date": "{{date}} · opérations récurrentes",
+    "firstDay": "1er",
+    "heading": "Nous sommes le {{day}} du mois",
+    "introOne": "1 opération récurrente à confirmer. Confirmez-la si elle a eu lieu.",
+    "introMany": "{{count}} opérations récurrentes à confirmer. Confirmez celles qui ont eu lieu.",
+    "questionExpense": "Cette dépense a-t-elle été faite ?",
+    "questionIncome": "Avez-vous reçu {{amount}} ?",
+    "yesExpense": "Oui, payé",
+    "yesIncome": "Oui, reçu",
+    "later": "Pas encore",
+    "done": "Tout est à jour",
+    "postponedOne": "1 opération reportée : elle reste dans la cloche.",
+    "postponedMany": "{{count}} opérations reportées : elles restent dans la cloche.",
+    "seeBudget": "Voir le budget",
+    "loading": "Chargement des rappels…",
+    "loadError": "Impossible de charger les rappels.",
+    "retry": "Réessayer",
+    "note": "Ces opérations sont déjà dans le réel du budget. « Pas encore » vous la redemande à la prochaine ouverture."
   }
 }

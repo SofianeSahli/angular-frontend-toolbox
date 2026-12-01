@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { BooksStore } from '../../households/data/books.store';
 import { book, fakeStores } from '../../households/testing';
 import { EntrySheetService } from '../../operations/entry-sheet.service';
+import { RemindersStore } from '../../reminders/data/reminders.store';
 import { NavDrawerService } from '../nav-drawer.service';
 import { SHELL_ICONS } from '../shell-icons';
 import { SHELL_BOOK_BOUND, SHELL_TITLE_KEY, SignedInShell } from './signed-in-shell';
@@ -17,6 +18,7 @@ import { SHELL_BOOK_BOUND, SHELL_TITLE_KEY, SignedInShell } from './signed-in-sh
 class Page {}
 
 const TEXT = {
+  reminders: { title: 'Rappels', bell: 'Rappels : {{count}} à confirmer', bellNone: 'Rappels : rien à confirmer' },
   shell: { navigation: 'Navigation principale', addExpense: 'Ajouter une dépense', home: 'Accueil', operations: 'Opérations', budget: 'Budget', household: 'Foyer', account: 'Compte', signOut: 'Se déconnecter',
     menu: 'Menu', recurring: 'Récurrentes', analysis: 'Analyse du mois',
     drawer: { budgets: 'Budgets', planning: 'Prévoir', householdAndAccount: 'Foyer et compte' },
@@ -62,6 +64,7 @@ async function renderShell(url = '/', books = [book('a')]) {
       { provide: IDENTITY_CONFIG, useValue: { paths: { signIn: '/connexion' } } },
       { provide: EntrySheetService, useValue: sheets },
       { provide: NavDrawerService, useValue: menu },
+      { provide: RemindersStore, useValue: { count: signal(2) } },
     ],
   });
   TestBed.inject(TranslateService).setTranslation('fr', TEXT);
@@ -79,7 +82,7 @@ describe('SignedInShell (spec 009 REQ-1.1, 1.6, 1.8)', () => {
     const navigations = screen.getAllByRole('navigation', { name: 'Navigation principale', hidden: true });
     expect(navigations).toHaveLength(2);
     const names = navigations.map((navigation) => within(navigation).getAllByRole('link', { hidden: true }).map((link) => link.textContent?.trim()));
-    expect(names).toContainEqual(['Accueil', 'Opérations', 'Budgets', 'Récurrentes', 'Analyse du mois', 'Foyer', 'Compte']);
+    expect(names).toContainEqual(['Accueil', 'Opérations', 'Rappels 2', 'Budgets', 'Récurrentes', 'Analyse du mois', 'Foyer', 'Compte']);
     expect(names).toContainEqual(['Accueil', 'Opérations', 'Budget', 'Récurrentes']);
   });
 
@@ -114,6 +117,18 @@ describe('SignedInShell (spec 009 REQ-1.1, 1.6, 1.8)', () => {
     expect(bookButton.textContent).toContain('Carnet a');
     await userEvent.click(bookButton);
     expect(menu.open).toHaveBeenLastCalledWith('books');
+  });
+
+  it('shows the bell before the avatar only with a book (spec 010 REQ-1.1, 1.6)', async () => {
+    await renderShell('/');
+    const banner = screen.getByRole('banner', { hidden: true });
+    const names = within(banner).getAllByRole('link', { hidden: true }).map((link) => link.getAttribute('aria-label'));
+    expect(names).toEqual(['Rappels : 2 à confirmer', 'Compte']);
+  });
+
+  it('has no bell without a book', async () => {
+    await renderShell('/', []);
+    expect(screen.queryByRole('link', { name: /^Rappels/, hidden: true })).toBeNull();
   });
 
   it('links the avatar to the account page', async () => {

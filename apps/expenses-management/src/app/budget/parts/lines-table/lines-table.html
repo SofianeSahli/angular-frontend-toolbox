@@ -45,6 +45,7 @@
           <th scope="col" class="lines__number">{{ 'budget.table.planned' | translate }}</th>
           <th scope="col" class="lines__number">{{ 'budget.table.actual' | translate }}</th>
           <th scope="col" class="lines__number">{{ 'budget.table.gap' | translate }}</th>
+          <th scope="col"><span class="visually-hidden">{{ 'budget.lines.removeColumn' | translate }}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -61,7 +62,10 @@
             tagTone="warning"
             [error]="lineErrors().get(line.category) ?? null"
             [lastMonth]="lastMonths().get(line.category) ?? null"
+            [recurring]="recurring().has(line.category)"
+            [removable]="true"
             (open)="editLine.emit(line.category)"
+            (remove)="removeLine.emit(line.category)"
           ></tr>
         }
         <tr
@@ -87,6 +91,7 @@
             <td class="lines__number">—</td>
             <td class="lines__number"><bdi>{{ amount(offPlan()) }}</bdi></td>
             <td class="lines__number">—</td>
+            <td></td>
           </tr>
         }
       </tbody>
@@ -98,6 +103,7 @@
           <td class="lines__number">
             <span class="visually-hidden">{{ 'budget.table.left' | translate }}&ngsp;</span><bdi>{{ amount(totals().left) }}</bdi>
           </td>
+          <td></td>
         </tr>
       </tfoot>
     </table>

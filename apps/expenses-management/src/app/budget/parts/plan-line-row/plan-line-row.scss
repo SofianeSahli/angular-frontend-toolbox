@@ -9,9 +9,44 @@
   text-align: start;
 }
 
+.line__title {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+}
+
+.line__recurring {
+  color: var(--ui-color-ink-muted);
+}
+
+.line__remove {
+  inline-size: var(--ui-control-height-md);
+  text-align: end;
+  vertical-align: middle;
+}
+
+.line__delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--ui-control-height-md);
+  min-block-size: var(--ui-control-height-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-md);
+  background: transparent;
+  color: var(--ui-color-ink-muted);
+  cursor: pointer;
+}
+
+.line__delete:focus-visible {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus-ring);
+  outline-offset: var(--ui-focus-ring-offset);
+}
+
 .line__button {
   display: block;
-  inline-size: 100%;
+  flex: 1;
   min-block-size: var(--ui-control-height-lg);
   padding: 0;
   border: 0;

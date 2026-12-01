@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ApiError } from '@shared/http-data-access';
 import { SessionStore } from '@shared/identity-data-access';
 import { Observable, Subject, of, throwError } from 'rxjs';
+import { PlanSync } from '../../budget/data/plan-sync';
 import { BooksStore } from '../../households/data/books.store';
 import { book } from '../../households/testing';
 import { LedgerChanges } from '../../ledger/ledger-changes';
@@ -35,8 +36,10 @@ function setup() {
   const selectedBookId = signal<string | null>('b1');
   const account = signal<{ id: string; name: string } | null>({ id: 'u1', name: 'Moi' });
   const load = vi.fn().mockResolvedValue({ outcome: 'done' });
+  const planSync = { ruleChanged: vi.fn().mockResolvedValue(undefined) };
   TestBed.configureTestingModule({
     providers: [
+      { provide: PlanSync, useValue: planSync },
       { provide: RecurringApi, useValue: api },
       { provide: BooksStore, useValue: { books: signal([book('b1'), book('b2')]), selectedBookId, load } },
       { provide: SessionStore, useValue: { account } },
@@ -45,7 +48,7 @@ function setup() {
   });
   const store = TestBed.inject(RecurringStore);
   TestBed.tick();
-  return { api, store, selectedBookId, account, load, ledger: TestBed.inject(LedgerChanges) };
+  return { planSync, api, store, selectedBookId, account, load, ledger: TestBed.inject(LedgerChanges) };
 }
 
 describe('RecurringStore (spec 008 REQ-6.1, 6.5, 6.6, 6.9, 8.2, 8.4)', () => {
@@ -131,5 +134,19 @@ describe('RecurringStore (spec 008 REQ-6.1, 6.5, 6.6, 6.9, 8.2, 8.4)', () => {
     TestBed.tick();
     expect(store.rules()).toEqual([]);
     expect(store.bookId()).toBeNull();
+  });
+
+  it('tells the plan about an edited and removed rule, not a created one (spec 010 REQ-3.2-3.4)', async () => {
+    const { store, api, planSync } = setup();
+    await store.open('b1');
+    api.create.mockReturnValue(of(rule('r3')));
+    api.update.mockReturnValue(of(rule('r1', { amount: 5 })));
+    api.remove.mockReturnValue(of(undefined));
+    await store.create('b1', INPUT);
+    expect(planSync.ruleChanged).not.toHaveBeenCalled();
+    await store.update('b1', 'r1', { amount: 5 });
+    expect(planSync.ruleChanged).toHaveBeenLastCalledWith('b1', rule('r1'), rule('r1', { amount: 5 }));
+    await store.remove('b1', 'r2');
+    expect(planSync.ruleChanged).toHaveBeenLastCalledWith('b1', rule('r2'), null);
   });
 });

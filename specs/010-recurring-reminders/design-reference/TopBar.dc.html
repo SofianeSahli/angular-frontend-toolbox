@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Barre du haut</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/23d1d29ff2fce2123df00f4c614b0bfe">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="width: 390px; height: 56px; box-sizing: border-box; padding: 6px 4px; background: #FBF8F3; display: grid; grid-template-columns: {{cols}}; align-items: center; font-family: Inter, sans-serif; color: #1C1A17">
+<a href="Drawer.dc.html" aria-label="Menu" aria-haspopup="dialog" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C1A17; border-radius: 12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg></a>
+<sc-if value="{{ bookMode }}" hint-placeholder-val="{{ true }}">
+<a href="Drawer.dc.html" aria-haspopup="dialog" aria-label="Carnet : Dépenses du foyer. Changer de carnet" style="justify-self: center; min-height: 44px; max-width: 100%; padding: 0 10px; border-radius: 12px; display: flex; align-items: center; gap: 6px; text-decoration: none; color: #1C1A17; font-size: 16px; font-weight: 600"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Dépenses du foyer</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></a>
+</sc-if>
+<sc-if value="{{ titleMode }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; justify-self: center; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{title}}</h1>
+</sc-if>
+<span style="justify-self: end; display: flex; align-items: center">
+<sc-if value="{{ bellInPage }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ bell }}" aria-label="{{bellLabel}}" aria-haspopup="dialog" style="position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #1C1A17; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><sc-if value="{{ hasBadge }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position: absolute; top: 5px; right: 4px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; border: 2px solid #FBF8F3; background: #B8443A; color: #FFFFFF; font-size: 11px; font-weight: 600; line-height: 14px; text-align: center">{{badge}}</span></sc-if></button>
+</sc-if>
+<sc-if value="{{ bellLink }}" hint-placeholder-val="{{ true }}">
+<a href="Reminders.dc.html" aria-label="{{bellLabel}}" style="position: relative; width: 44px; height: 44px; border-radius: 12px; color: #1C1A17; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><sc-if value="{{ hasBadge }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position: absolute; top: 5px; right: 4px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; border: 2px solid #FBF8F3; background: #B8443A; color: #FFFFFF; font-size: 11px; font-weight: 600; line-height: 14px; text-align: center">{{badge}}</span></sc-if></a>
+</sc-if>
+<a href="Account.dc.html" aria-label="Mon compte" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; background: #1D4E89; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">S</span></a>
+</span>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"title":{"editor":"text","default":""},"notifCount":{"editor":"int","default":4,"min":0,"max":20},"onNotif":{"editor":null},"$preview":{"width":390,"height":56}}'>
+class Component extends DCLogic {
+renderVals() {
+var title = this.props.title ?? '';
+var n = this.props.notifCount ?? 4;
+var self = this;
+var inPage = typeof this.props.onNotif === 'function';
+return {
+title: title, bookMode: title === '', titleMode: title !== '',
+cols: '92px minmax(0, 1fr) 92px',
+bellInPage: inPage, bellLink: !inPage, hasBadge: n > 0, badge: n > 9 ? '9+' : String(n),
+bellLabel: n === 0 ? 'Rappels : rien à confirmer' : 'Rappels : ' + n + ' à confirmer',
+bell: function () { if (self.props.onNotif) self.props.onNotif(); }
+};
+}
+}
+</script>
+</body>
+</html>

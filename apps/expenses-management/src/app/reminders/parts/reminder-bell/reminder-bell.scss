@@ -1,0 +1,36 @@
+@layer ui {
+  :host {
+    --ui-reminder-bell-badge-size: 18px;
+
+    display: contents;
+  }
+
+  .bell {
+    position: relative;
+    min-inline-size: var(--ui-control-height-md);
+    min-block-size: var(--ui-control-height-md);
+  }
+
+  .bell__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: var(--ui-reminder-bell-badge-size);
+    block-size: var(--ui-reminder-bell-badge-size);
+    margin-inline-start: auto;
+    padding-inline: var(--ui-space-1);
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-color-danger);
+    color: var(--ui-color-surface);
+    font-size: var(--ui-text-caption-size);
+    font-weight: var(--ui-text-body-strong-weight);
+    line-height: 1;
+  }
+
+  .bell__badge--corner {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+}

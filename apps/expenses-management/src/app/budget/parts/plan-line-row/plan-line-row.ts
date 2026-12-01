@@ -27,7 +27,10 @@ export class PlanLineRow {
   readonly limit = input(true);
   readonly error = input<string | null>(null);
   readonly lastMonth = input<number | null>(null);
+  readonly recurring = input(false);
+  readonly removable = input(false);
   readonly open = output<void>();
+  readonly remove = output<void>();
 
   private readonly translate = inject(TranslateService);
   private readonly revision = injectTranslationRevision();
@@ -55,6 +58,11 @@ export class PlanLineRow {
     });
     return this.state() === 'over' ? `${label}, ${this.translate.instant('budget.status.over')}` : label;
   });
+
+  protected requestRemove(event: Event): void {
+    event.stopPropagation();
+    this.remove.emit();
+  }
 
   private cell(minor: number | null): string {
     return minor === null ? '—' : withoutUnit(minor, this.currency());

@@ -89,6 +89,24 @@ export const SHELL_ICONS: Readonly<Record<string, UiIconDefinition>> = {
       ['path', { d: 'M12 21v-1' }],
     ],
   },
+  bell: {
+    nodes: [
+      ['path', { d: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9' }],
+      ['path', { d: 'M10.3 21a1.94 1.94 0 0 0 3.4 0' }],
+    ],
+  },
+  'arrow-up-right': {
+    nodes: [
+      ['path', { d: 'M7 7h10v10' }],
+      ['path', { d: 'M7 17 17 7' }],
+    ],
+  },
+  'arrow-down-left': {
+    nodes: [
+      ['path', { d: 'M17 17H7V7' }],
+      ['path', { d: 'M17 7 7 17' }],
+    ],
+  },
   mail: {
     nodes: [
       ['rect', { width: '20', height: '16', x: '2', y: '4', rx: '2' }],
