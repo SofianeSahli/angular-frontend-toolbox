@@ -1,6 +1,6 @@
-<form class="d-flex flex-column gap-2" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+<form class="d-flex flex-column gap-2" (ngSubmit)="submit()" novalidate>
   <ui-form-field [label]="'households.household.name' | translate" required [maxLength]="maxLength" [errors]="serverErrors">
-    <input uiInput formControlName="name" type="text" autocomplete="off" [attr.maxlength]="maxLength" />
+    <input uiInput [formField]="form.name" type="text" autocomplete="off" />
   </ui-form-field>
   <div class="d-flex gap-2">
     <button uiButton variant="primary" type="submit" [loading]="busy()">{{ 'households.household.renameSave' | translate }}</button>

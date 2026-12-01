@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { UiButton, UiSkeleton } from '@shared/ui-atoms';
@@ -17,7 +18,7 @@ type WelcomeState = 'A' | 'B' | 'C';
 
 @Component({
   selector: 'app-welcome-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, UiButton, UiSkeleton, UiAlert, UiOptionCards, UiFlowLayout, ReceivedInvitationCard],
+  imports: [FormField, ReactiveFormsModule, RouterLink, TranslatePipe, UiButton, UiSkeleton, UiAlert, UiOptionCards, UiFlowLayout, ReceivedInvitationCard],
   templateUrl: './welcome.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -29,7 +30,8 @@ export class WelcomePage implements OnInit {
   private readonly toast = inject(UiToast);
   private readonly translate = inject(TranslateService);
 
-  protected readonly choice = new FormControl<Choice>('household', { nonNullable: true });
+  private readonly model = signal<{ choice: Choice }>({ choice: 'household' });
+  protected readonly formGroup = form(this.model);
   protected readonly ready = signal(false);
   protected readonly busyId = signal<string | null>(null);
   protected readonly busyAnswer = signal<InvitationAnswer | null>(null);
@@ -60,7 +62,7 @@ export class WelcomePage implements OnInit {
   }
 
   protected next(): void {
-    void this.router.navigateByUrl(this.choice.value === 'household' ? '/foyer/nouveau' : '/carnets/nouveau');
+    void this.router.navigateByUrl(this.model().choice === 'household' ? '/foyer/nouveau' : '/carnets/nouveau');
   }
 
   protected leave(): void {
