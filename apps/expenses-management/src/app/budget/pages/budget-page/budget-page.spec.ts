@@ -132,13 +132,18 @@ describe('BudgetPage (spec 008 REQ-5.1, 5.6–5.9; spec 009 REQ-9.1–9.7)', () 
   });
 
   it('shows a month strip with the selected month and the statuses in the names', async () => {
-    const view = await renderBudget();
-    const months = within(strip()).getAllByRole('button');
-    const selected = months.find((month) => month.getAttribute('aria-current') === 'date');
-    expect(selected).toBeTruthy();
-    expect(view.plans.load).toHaveBeenCalledWith('b1', expect.arrayContaining([expect.stringMatching(/^\d{4}-\d{2}$/)]));
-    expect(selected?.getAttribute('aria-label')).toMatch(new RegExp(`^nov\\.? : ${fr.budget.strip.current}$`));
-    expect(strip().textContent).not.toContain(fr.budget.strip.closed);
+    vi.useFakeTimers({ now: new Date('2026-11-15T10:00:00Z'), toFake: ['Date'] });
+    try {
+      const view = await renderBudget();
+      const months = within(strip()).getAllByRole('button');
+      const selected = months.find((month) => month.getAttribute('aria-current') === 'date');
+      expect(selected).toBeTruthy();
+      expect(view.plans.load).toHaveBeenCalledWith('b1', expect.arrayContaining([expect.stringMatching(/^\d{4}-\d{2}$/)]));
+      expect(selected?.getAttribute('aria-label')).toMatch(new RegExp(`^nov\\.? : ${fr.budget.strip.current}$`));
+      expect(strip().textContent).not.toContain(fr.budget.strip.closed);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('edits a line in a sheet and shows the save bar with the number of changes', async () => {
