@@ -11,7 +11,7 @@
   <ui-alert tone="danger">{{ 'identity.errors.retryIn' | translate: { seconds: lockedSeconds() } }}</ui-alert>
 }
 
-<form class="d-flex flex-column gap-3" (ngSubmit)="submit()" novalidate>
+<form class="d-flex flex-column gap-3" [formRoot]="form">
   <ui-form-field [label]="'identity.fields.email' | translate" [errors]="serverErrors">
     <input uiInput type="email" autocomplete="email" [formField]="form.email" [placeholder]="'identity.fields.emailPlaceholder' | translate" />
   </ui-form-field>
@@ -30,7 +30,7 @@
 
   <a class="identity-link align-self-start" [routerLink]="paths.forgotPassword">{{ 'identity.signIn.forgotPassword' | translate }}</a>
 
-  <button uiButton variant="primary" type="submit" [loading]="submitting()" [disabled]="locked()">
+  <button uiButton variant="primary" type="submit" [loading]="form().submitting()" [disabled]="locked()">
     {{ 'identity.signIn.submit' | translate }}
   </button>
 </form>

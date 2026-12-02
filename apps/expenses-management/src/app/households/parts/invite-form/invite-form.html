@@ -1,4 +1,4 @@
-<form class="d-flex flex-column gap-2" (ngSubmit)="submit()" novalidate>
+<form class="d-flex flex-column gap-2" [formRoot]="form">
   <ui-form-field [label]="'households.household.invite.email' | translate" required [errors]="serverErrors">
     <input uiInput [formField]="form.email" type="email" dir="ltr" autocomplete="off" />
   </ui-form-field>

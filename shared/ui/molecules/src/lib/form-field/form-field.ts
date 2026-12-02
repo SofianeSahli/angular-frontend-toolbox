@@ -27,6 +27,7 @@ interface ControlState {
 
 const NO_CONTROL_STATE: ControlState = { value: null, invalid: false, touched: false, errors: null };
 const LEFT_TO_RIGHT_TYPES = new Set(['tel', 'email']);
+const SIGNAL_LENGTH_ERRORS: Readonly<Partial<Record<string, string>>> = { minLength: 'minlength', maxLength: 'maxlength' };
 
 let nextFieldId = 0;
 
@@ -82,8 +83,11 @@ export class UiFormField {
     if (!state.touched || !state.invalid || !state.errors) return null;
     const [key, error] = Object.entries(state.errors)[0] ?? [];
     if (!key) return null;
-    const template = this.errors()[key] ?? this.text.errors[key] ?? this.text.errors.pattern;
-    return fillUiText(template, errorValues(error));
+    const name = SIGNAL_LENGTH_ERRORS[key] ?? key;
+    const template = this.errors()[name] ?? this.text.errors[name] ?? this.text.errors.pattern;
+    const values = errorValues(error);
+    const requiredLength = values[key];
+    return fillUiText(template, SIGNAL_LENGTH_ERRORS[key] ? { ...values, requiredLength } : values);
   });
 
   protected readonly length = computed(() => {
@@ -98,8 +102,9 @@ export class UiFormField {
       const read = () =>
         this.controlState.set({ value: control.value, invalid: control.invalid, touched: control.touched, errors: control.errors });
       read();
-      const subscription = control.events.subscribe(read);
-      onCleanup(() => subscription.unsubscribe());
+      // Signal Forms controls have no events: the read above is tracked by this effect instead.
+      const subscription = control.events?.subscribe(read);
+      onCleanup(() => subscription?.unsubscribe());
     });
 
     effect(() => {

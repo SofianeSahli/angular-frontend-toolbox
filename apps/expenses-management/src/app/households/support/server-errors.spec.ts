@@ -1,9 +1,10 @@
-import { FormControl, FormGroup } from '@angular/forms';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { form } from '@angular/forms/signals';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
 import fr from '../../../../public/i18n/fr.json';
-import { fieldMessage, householdsMessage, showOnField } from './server-errors';
+import { fieldMessage, householdsMessage, serverFieldErrors } from './server-errors';
 
 describe('server errors', () => {
   let translate: TranslateService;
@@ -35,15 +36,10 @@ describe('server errors', () => {
     expect(fieldMessage(translate, invalid, 'email')).toBeNull();
   });
 
-  it('shows a message on a field and marks it touched', () => {
-    const form = new FormGroup({ name: new FormControl('') });
-    showOnField(form, 'name', 'Oups');
-    expect(form.controls.name.errors).toEqual({ server: { message: 'Oups' } });
-    expect(form.controls.name.touched).toBe(true);
-  });
-
-  it('ignores an unknown field', () => {
-    const form = new FormGroup({ name: new FormControl('') });
-    expect(() => showOnField(form, 'other', 'Oups')).not.toThrow();
+  it('returns one error per known field that has a code', () => {
+    const fields = TestBed.runInInjectionContext(() => form(signal({ name: '', currency: '' })));
+    const invalid = new ApiError('validation', 422, 'validation.failed', { name: ['name.max'], other: ['x.y'] }, null, 'r');
+    const errors = serverFieldErrors({ name: fields.name, currency: fields.currency }, invalid, translate);
+    expect(errors).toEqual([{ kind: 'server', message: fr.households.fields.name.max, fieldTree: fields.name }]);
   });
 });

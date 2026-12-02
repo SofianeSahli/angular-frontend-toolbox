@@ -8,7 +8,7 @@
   {{ 'identity.emailCode.sentTo' | translate }}&ngsp;<strong dir="ltr">{{ email() }}</strong>{{ 'identity.emailCode.validity' | translate }}
 </p>
 
-<form class="d-flex flex-column gap-3" (ngSubmit)="confirm()" novalidate>
+<form class="d-flex flex-column gap-3" [formRoot]="form">
   <div class="d-flex flex-column gap-2">
     <span class="fw-semibold">{{ 'identity.fields.code' | translate }}</span>
     <ui-code-input
@@ -24,7 +24,7 @@
     }
   </div>
 
-  <button uiButton variant="primary" type="submit" [loading]="confirming()">{{ 'identity.emailCode.submit' | translate }}</button>
+  <button uiButton variant="primary" type="submit" [loading]="form().submitting()">{{ 'identity.emailCode.submit' | translate }}</button>
 </form>
 
 <p class="identity-lead">

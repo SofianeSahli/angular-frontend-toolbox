@@ -1,4 +1,4 @@
-import { FormGroup } from '@angular/forms';
+import { FieldTree, ValidationError } from '@angular/forms/signals';
 import { TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
 import { retryText } from './retry-text';
@@ -18,20 +18,13 @@ export function fieldMessage(translate: TranslateService, error: ApiError, field
   return translate.instant(translate.instant(key) === key ? 'households.fields.generic' : key);
 }
 
-export function applyFieldErrors(form: FormGroup, error: ApiError, translate: TranslateService): boolean {
-  let applied = false;
-  for (const field of Object.keys(error.fields)) {
-    const message = fieldMessage(translate, error, field);
-    if (!form.get(field) || message === null) continue;
-    showOnField(form, field, message);
-    applied = true;
-  }
-  return applied;
-}
-
-export function showOnField(form: FormGroup, field: string, message: string): void {
-  const control = form.get(field);
-  if (!control) return;
-  control.setErrors({ server: { message } });
-  control.markAsTouched();
+export function serverFieldErrors(
+  fields: Readonly<Record<string, FieldTree<unknown>>>,
+  error: ApiError,
+  translate: TranslateService,
+): ValidationError.WithFieldTree[] {
+  return Object.entries(fields).flatMap(([name, fieldTree]) => {
+    const message = fieldMessage(translate, error, name);
+    return message === null ? [] : [{ kind: 'server', message, fieldTree }];
+  });
 }

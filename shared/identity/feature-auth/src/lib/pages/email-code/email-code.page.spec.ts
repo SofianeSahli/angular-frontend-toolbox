@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import fr from '../../../i18n/fr.json';
-import { TWO_FACTOR, failed, fakeSessionStore, renderPage, settle } from '../../testing/page-harness';
+import { TWO_FACTOR, failed, fakeSessionStore, renderPage, settle, watchSubmits } from '../../testing/page-harness';
 import { EmailCodePage } from './email-code.page';
 
 function storeWithEmail() {
@@ -103,5 +103,18 @@ describe('EmailCodePage', () => {
     await userEvent.click(screen.getByRole('button', { name: fr.identity.emailCode.wrongAddress }));
     await settle();
     expect(router.url).toBe('/inscription');
+  });
+
+  it.each(['button', 'Enter'])('handles a submit by %s without a native navigation', async (way) => {
+    const prevented = watchSubmits();
+    const store = storeWithEmail();
+    const { router } = await renderPage(EmailCodePage, { url: '/inscription/code', store });
+    if (way === 'button') await userEvent.click(screen.getByRole('button', { name: fr.identity.emailCode.submit }));
+    else await userEvent.type(screen.getByLabelText(fr.identity.fields.code), '{Enter}');
+    await settle();
+    expect(prevented).toEqual([true]);
+    expect(screen.getByRole('alert').textContent).toContain(fr.identity.errors.code.incomplete);
+    expect(store.confirmEmail).not.toHaveBeenCalled();
+    expect(router.url).toBe('/inscription/code');
   });
 });

@@ -2,7 +2,7 @@ import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import fr from '../../../../../public/i18n/fr.json';
 import { ApiError } from '@shared/http-data-access';
-import { FakeStores, book, failed, fakeStores, renderPage, settle } from '../../testing';
+import { FakeStores, book, failed, fakeStores, renderPage, settle, watchSubmits } from '../../testing';
 import { StoreResult } from '../../data/store-result';
 import { BookNewPage } from './book-new.page';
 
@@ -156,5 +156,14 @@ describe('BookNewPage', () => {
     await userEvent.click(screen.getByRole('button', { name: fr.ui.close }));
     await settle();
     expect(router.url).toBe('/');
+  });
+
+  it('submits with Enter without a native navigation', async () => {
+    const prevented = watchSubmits();
+    await open('/carnets/nouveau');
+    await userEvent.type(screen.getByRole('textbox', { name: new RegExp(t.newBook.name) }), 'Courses{Enter}');
+    await settle();
+    expect(prevented).toEqual([true]);
+    expect(stores.books.create).toHaveBeenCalledTimes(1);
   });
 });

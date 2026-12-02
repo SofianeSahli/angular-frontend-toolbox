@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { FormField, form } from '@angular/forms/signals';
+import { ChangeDetectionStrategy, Component, effect, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { FormField, FormRoot, email, form, maxLength, required, validate } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { UiButton, UiInput } from '@shared/ui-atoms';
 import { UiFormField } from '@shared/ui-molecules';
@@ -10,7 +9,7 @@ const EMAIL_MAX_LENGTH = 255;
 
 @Component({
   selector: 'app-invite-form',
-  imports: [FormField, ReactiveFormsModule, TranslatePipe, UiButton, UiFormField, UiInput],
+  imports: [FormField, FormRoot, TranslatePipe, UiButton, UiFormField, UiInput],
   templateUrl: './invite-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -19,22 +18,40 @@ export class InviteForm {
   readonly serverError = input<string | null>(null);
   readonly invite = output<string>();
 
-  protected readonly maxLength = EMAIL_MAX_LENGTH;
   protected readonly serverErrors = SERVER_ERROR_TEMPLATE;
   private readonly model = signal({ email: '' });
-  protected readonly form = form(this.model);
+  private readonly rejected = linkedSignal({
+    source: this.serverError,
+    computation: (message) => (message === null ? null : { message, value: untracked(this.model).email }),
+  });
+  // A server refusal must not block a retry, so the action filters the other errors itself.
+  protected readonly form = form(
+    this.model,
+    (path) => {
+      validate(path.email, ({ value }) => {
+        const rejected = this.rejected();
+        return rejected && value() === rejected.value ? { kind: 'server', message: rejected.message } : undefined;
+      });
+      required(path.email);
+      email(path.email);
+      maxLength(path.email, EMAIL_MAX_LENGTH);
+    },
+    { submission: { action: async () => this.send(), ignoreValidators: 'all' } },
+  );
 
-  clear(): void {
-    this.model.set({ email: '' });
+  constructor() {
+    effect(() => {
+      if (this.serverError() !== null) untracked(() => this.form.email().markAsTouched());
+    });
   }
 
-  protected submit(): void {
-    if (this.busy()) return;
-    const email = this.model().email.trim();
-    this.model.set({ email });
-    if (email === '') {
-      return;
-    }
-    this.invite.emit(email);
+  clear(): void {
+    this.form().reset({ email: '' });
+  }
+
+  private send(): undefined {
+    const field = this.form.email();
+    if (this.busy() || field.errors().some((error) => error.kind !== 'server')) return;
+    this.invite.emit(field.value().trim());
   }
 }

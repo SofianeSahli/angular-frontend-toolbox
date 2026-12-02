@@ -5,7 +5,7 @@
   <ui-alert tone="danger">{{ message }}</ui-alert>
 }
 
-<form class="d-flex flex-column gap-3" (ngSubmit)="submit()" novalidate>
+<form class="d-flex flex-column gap-3" [formRoot]="form">
   <ui-form-field
     [label]="'identity.fields.name' | translate"
     [hint]="'identity.fields.nameHint' | translate"
@@ -76,10 +76,10 @@
     }
   </div>
 
-  <button uiButton variant="primary" type="submit" [loading]="submitting()">{{ 'identity.signUp.submit' | translate }}</button>
+  <button uiButton variant="primary" type="submit" [loading]="form().submitting()">{{ 'identity.signUp.submit' | translate }}</button>
 </form>
 
-<identity-google-button [termsAccepted]="model().terms" (problem)="googleProblem.set($event)" />
+<identity-google-button [termsAccepted]="form.terms().value()" (problem)="googleProblem.set($event)" />
 
 <p class="identity-switch">
   {{ 'identity.signUp.haveAccount' | translate }}&ngsp;<a class="identity-link" [routerLink]="paths.signIn">{{

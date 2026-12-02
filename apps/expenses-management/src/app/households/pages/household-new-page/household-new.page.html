@@ -6,16 +6,16 @@
   (back)="leave('/bienvenue')"
   (exit)="leave('/')"
 >
-  <form id="household-form" class="d-flex flex-column gap-3" (ngSubmit)="submit()" novalidate>
+  <form id="household-form" class="d-flex flex-column gap-3" [formRoot]="form">
     @if (message(); as text) {
       <ui-alert tone="danger">{{ text }}</ui-alert>
     }
-    <ui-form-field [label]="'households.newHousehold.name' | translate" required [maxLength]="maxLength">
+    <ui-form-field [label]="'households.newHousehold.name' | translate" required [maxLength]="maxLength" [errors]="serverErrors">
       <input uiInput [formField]="form.name" type="text" autocomplete="off" />
     </ui-form-field>
   </form>
   <div uiFlowFooter>
-    <button uiButton variant="primary" type="submit" form="household-form" [loading]="submitting()">
+    <button uiButton variant="primary" type="submit" form="household-form" [loading]="form().submitting()">
       {{ 'households.newHousehold.submit' | translate }}
     </button>
   </div>

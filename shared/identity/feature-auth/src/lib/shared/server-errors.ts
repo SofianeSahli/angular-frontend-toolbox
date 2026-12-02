@@ -1,4 +1,5 @@
 import { FormGroup } from '@angular/forms';
+import { FieldTree, ValidationError } from '@angular/forms/signals';
 import { TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
 
@@ -25,4 +26,18 @@ export function applyServerErrors(form: FormGroup, error: ApiError, translate: T
     applied = true;
   }
   return applied;
+}
+
+export function fieldError(fieldTree: FieldTree<unknown>, message: string): ValidationError.WithFieldTree {
+  return { kind: 'server', message, fieldTree };
+}
+
+export function serverFieldErrors(
+  fields: Readonly<Record<string, FieldTree<unknown>>>,
+  error: ApiError,
+  translate: TranslateService,
+): ValidationError.WithFieldTree[] {
+  return Object.entries(error.fields)
+    .filter(([name, codes]) => Object.hasOwn(fields, name) && codes.length > 0)
+    .map(([name, codes]) => fieldError(fields[name], serverMessage(translate, codes[0], name)));
 }
