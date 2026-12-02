@@ -6,19 +6,19 @@
   (back)="back()"
   (exit)="exit()"
 >
-  <form id="book-form" class="d-flex flex-column gap-3" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <form id="book-form" class="d-flex flex-column gap-3" (ngSubmit)="submit()" novalidate>
     @if (message(); as text) {
       <ui-alert tone="danger">{{ text }}</ui-alert>
     }
     <ui-form-field [label]="'households.newBook.name' | translate" required [maxLength]="maxLength" [errors]="serverErrors">
-      <input uiInput formControlName="name" type="text" autocomplete="off" [attr.maxlength]="maxLength" />
+      <input uiInput [formField]="form.name" type="text" autocomplete="off" />
     </ui-form-field>
     <ui-form-field
       [label]="'households.newBook.currency' | translate"
       [hint]="'households.newBook.currencyFinal' | translate"
       [errors]="serverErrors"
     >
-      <select uiSelect formControlName="currency">
+      <select uiSelect [formField]="form.currency">
         @for (code of currencies; track code) {
           <option [value]="code">{{ code }}</option>
         }
@@ -27,11 +27,11 @@
     </ui-form-field>
     @if (isOther()) {
       <ui-form-field [label]="'households.newBook.otherCurrencyField' | translate" required [errors]="serverErrors">
-        <input uiInput formControlName="otherCurrency" type="text" dir="ltr" autocomplete="off" maxlength="3" (input)="upperCase()" />
+        <input uiInput [formField]="form.otherCurrency" type="text" dir="ltr" autocomplete="off" (input)="upperCase()" />
       </ui-form-field>
     }
     <ui-form-field [label]="'households.newBook.timezone' | translate" [errors]="serverErrors">
-      <select uiSelect formControlName="timezone">
+      <select uiSelect [formField]="form.timezone">
         @for (zone of timezones; track zone) {
           <option [value]="zone">{{ zone }}</option>
         }

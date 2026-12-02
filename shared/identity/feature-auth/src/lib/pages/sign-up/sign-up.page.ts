@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
@@ -26,6 +27,7 @@ interface SignUpValues extends SignUpDraftValues {
 @Component({
   selector: 'identity-sign-up-page',
   imports: [
+    FormField,
     GoogleButton,
     ReactiveFormsModule,
     RouterLink,
@@ -55,13 +57,14 @@ export class SignUpPage {
   protected readonly nameMaxLength = NAME_MAX_LENGTH;
   protected readonly phonePrefix = PHONE_PREFIX;
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    name: [this.draft.values()?.name ?? '', [Validators.required, Validators.maxLength(NAME_MAX_LENGTH)]],
-    email: [this.draft.values()?.email ?? '', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH)]],
-    phone: [this.draft.values()?.phone ?? '', Validators.pattern(PHONE_DIGITS)],
-    terms: [this.draft.values()?.terms ?? false, Validators.requiredTrue],
+  private readonly model = signal({
+    name: this.draft.values()?.name ?? '',
+    email: this.draft.values()?.email ?? '',
+    password: '',
+    phone: this.draft.values()?.phone ?? '',
+    terms: this.draft.values()?.terms ?? false,
   });
+  protected readonly form = form(this.model);
 
   protected readonly submitting = signal(false);
   protected readonly showPassword = signal(false);
@@ -73,20 +76,19 @@ export class SignUpPage {
   }
 
   protected termsInvalid(): boolean {
-    const terms = this.form.controls.terms;
-    return terms.touched && terms.invalid;
+    return (this.form.terms as any)?.touched && (this.form.terms as any)?.invalid;
   }
 
   protected async submit(): Promise<void> {
     if (this.submitting()) return;
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if ((this.form as any).invalid) {
+      (this.form as any).markAllAsTouched?.();
       return;
     }
     this.submitting.set(true);
     this.emailTaken.set(false);
-    const values = this.form.getRawValue();
-    const result = await this.store.register(this.registerRequest(values), HANDLED_CODES);
+    const values = this.model();
+    const result = await this.store.register(this.registerRequest(values as SignUpValues), HANDLED_CODES);
     if (result.outcome === 'error') this.handleError(result.error);
     else {
       this.draft.values.set({ name: values.name, email: values.email, phone: values.phone, terms: values.terms });
@@ -109,9 +111,9 @@ export class SignUpPage {
   private handleError(error: ApiError): void {
     if (error.code === 'email.taken') {
       this.emailTaken.set(true);
-      showOnField(this.form, 'email', serverMessage(this.translate, error.code));
+      showOnField(this.form as any, 'email', serverMessage(this.translate, error.code));
     } else if (error.kind === 'validation') {
-      applyServerErrors(this.form, error, this.translate);
+      applyServerErrors(this.form as any, error, this.translate);
     }
   }
 }

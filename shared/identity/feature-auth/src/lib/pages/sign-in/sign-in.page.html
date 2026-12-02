@@ -11,13 +11,13 @@
   <ui-alert tone="danger">{{ 'identity.errors.retryIn' | translate: { seconds: lockedSeconds() } }}</ui-alert>
 }
 
-<form class="d-flex flex-column gap-3" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+<form class="d-flex flex-column gap-3" (ngSubmit)="submit()" novalidate>
   <ui-form-field [label]="'identity.fields.email' | translate" [errors]="serverErrors">
-    <input uiInput type="email" autocomplete="email" formControlName="email" [placeholder]="'identity.fields.emailPlaceholder' | translate" />
+    <input uiInput type="email" autocomplete="email" [formField]="form.email" [placeholder]="'identity.fields.emailPlaceholder' | translate" />
   </ui-form-field>
 
   <ui-form-field [label]="'identity.fields.password' | translate" [errors]="serverErrors">
-    <input uiInput [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password" formControlName="password" />
+    <input uiInput [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password" [formField]="form.password" />
     <button
       uiFieldAction
       [attr.aria-label]="(showPassword() ? 'identity.fields.hidePassword' : 'identity.fields.showPassword') | translate"

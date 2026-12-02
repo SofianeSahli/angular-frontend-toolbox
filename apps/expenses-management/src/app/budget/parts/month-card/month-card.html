@@ -1,5 +1,5 @@
 <section class="plan-line month" [attr.aria-label]="'budget.month.label' | translate">
-  <ui-segmented-control [options]="views()" [ariaLabel]="'budget.month.view' | translate" [formControl]="view" />
+  <ui-segmented-control [options]="views()" [ariaLabel]="'budget.month.view' | translate" [formField]="formGroup.view" />
 
   @if (shown() === 'plan') {
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">

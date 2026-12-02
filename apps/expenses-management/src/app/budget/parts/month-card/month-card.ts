@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { UiBadge, UiButton, UiFieldMessage, UiIcon } from '@shared/ui-atoms';
 import { UiMeter, UiSegmentedControl, UiSegmentedOption } from '@shared/ui-molecules';
@@ -19,7 +19,7 @@ let nextCardId = 0;
 
 @Component({
   selector: 'app-month-card',
-  imports: [ReactiveFormsModule, TranslatePipe, UiBadge, UiButton, UiFieldMessage, UiIcon, UiMeter, UiSegmentedControl],
+  imports: [FormField, ReactiveFormsModule, TranslatePipe, UiBadge, UiButton, UiFieldMessage, UiIcon, UiMeter, UiSegmentedControl],
   templateUrl: './month-card.html',
   styleUrls: ['./month-card.scss', './month-bar.scss', '../budget-parts.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,8 +41,9 @@ export class MonthCard {
   private readonly revision = injectTranslationRevision();
 
   protected readonly detailId = `month-card-detail-${nextCardId++}`;
-  protected readonly view = new FormControl<MonthView>('plan', { nonNullable: true });
-  protected readonly shown = toSignal(this.view.valueChanges, { initialValue: this.view.value });
+  private readonly model = signal<{ view: MonthView }>({ view: 'plan' });
+  protected readonly formGroup = form(this.model);
+  protected readonly shown = computed(() => this.model().view);
   protected readonly detailOpen = signal(false);
   protected readonly views = computed<readonly UiSegmentedOption<MonthView>[]>(() => {
     this.revision();
@@ -86,7 +87,7 @@ export class MonthCard {
     effect(() => {
       if (this.incomeError() === null && this.savingError() === null) return;
       untracked(() => {
-        this.view.setValue('plan');
+        this.model.set({ view: 'plan' });
         this.detailOpen.set(true);
       });
     });

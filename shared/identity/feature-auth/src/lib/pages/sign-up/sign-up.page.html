@@ -5,19 +5,19 @@
   <ui-alert tone="danger">{{ message }}</ui-alert>
 }
 
-<form class="d-flex flex-column gap-3" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+<form class="d-flex flex-column gap-3" (ngSubmit)="submit()" novalidate>
   <ui-form-field
     [label]="'identity.fields.name' | translate"
     [hint]="'identity.fields.nameHint' | translate"
     [maxLength]="nameMaxLength"
     [errors]="serverErrors"
   >
-    <input uiInput type="text" autocomplete="given-name" formControlName="name" />
+    <input uiInput type="text" autocomplete="given-name" [formField]="form.name" />
   </ui-form-field>
 
   <div class="d-flex flex-column gap-1">
     <ui-form-field [label]="'identity.fields.email' | translate" [errors]="serverErrors">
-      <input uiInput type="email" autocomplete="email" formControlName="email" [placeholder]="'identity.fields.emailPlaceholder' | translate" />
+      <input uiInput type="email" autocomplete="email" [formField]="form.email" [placeholder]="'identity.fields.emailPlaceholder' | translate" />
     </ui-form-field>
     @if (emailTaken()) {
       <a class="identity-link" [routerLink]="paths.signIn">{{ 'identity.signUp.signInInstead' | translate }}</a>
@@ -25,7 +25,7 @@
   </div>
 
   <ui-form-field [label]="'identity.fields.password' | translate" [hint]="'identity.fields.newPasswordHint' | translate" [errors]="serverErrors">
-    <input uiInput [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" formControlName="password" />
+    <input uiInput [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" [formField]="form.password" />
     <button
       uiFieldAction
       [attr.aria-label]="(showPassword() ? 'identity.fields.hidePassword' : 'identity.fields.showPassword') | translate"
@@ -47,7 +47,7 @@
       type="tel"
       autocomplete="tel-national"
       inputmode="tel"
-      formControlName="phone"
+      [formField]="form.phone"
       [placeholder]="'identity.fields.phonePlaceholder' | translate"
     />
   </ui-form-field>
@@ -57,7 +57,7 @@
       <input
         type="checkbox"
         uiCheckbox
-        formControlName="terms"
+        [formField]="form.terms"
         [attr.aria-invalid]="termsInvalid() ? 'true' : null"
         [attr.aria-describedby]="termsInvalid() ? 'identity-terms-error' : null"
       />
@@ -79,7 +79,7 @@
   <button uiButton variant="primary" type="submit" [loading]="submitting()">{{ 'identity.signUp.submit' | translate }}</button>
 </form>
 
-<identity-google-button [termsAccepted]="form.controls.terms.value" (problem)="googleProblem.set($event)" />
+<identity-google-button [termsAccepted]="model().terms" (problem)="googleProblem.set($event)" />
 
 <p class="identity-switch">
   {{ 'identity.signUp.haveAccount' | translate }}&ngsp;<a class="identity-link" [routerLink]="paths.signIn">{{

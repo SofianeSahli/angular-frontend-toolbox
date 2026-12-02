@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
 import { SessionStore } from '@shared/identity-data-access';
@@ -16,7 +17,7 @@ const CODE_PATTERN = /^\d{6}$/;
 
 @Component({
   selector: 'identity-email-code-page',
-  imports: [ReactiveFormsModule, TranslatePipe, UiButton, UiCodeInput, UiFieldMessage, UiIcon],
+  imports: [FormField, ReactiveFormsModule, TranslatePipe, UiButton, UiCodeInput, UiFieldMessage, UiIcon],
   templateUrl: './email-code.page.html',
   styleUrl: '../../shared/identity-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,10 +30,9 @@ export class EmailCodePage {
   protected readonly email = this.store.pendingEmail;
   protected readonly codeLength = CODE_LENGTH;
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    code: ['', [Validators.required, Validators.pattern(CODE_PATTERN)]],
-  });
-  private readonly code = this.form.controls.code;
+  private readonly model = signal({ code: '' });
+  protected readonly form = form(this.model);
+  private readonly code = this.model;
   protected readonly codeError = signal<string | null>(null);
   protected readonly confirming = signal(false);
   protected readonly resending = signal(false);
@@ -51,14 +51,14 @@ export class EmailCodePage {
   protected async confirm(): Promise<void> {
     const email = this.email();
     if (this.confirming() || !email) return;
-    if (this.code.invalid) {
-      this.code.markAsTouched();
+    if ((this.form.code as any)?.invalid) {
+      (this.form.code as any)?.markAsTouched?.();
       this.codeError.set(this.translate.instant('identity.errors.code.incomplete'));
       return;
     }
     this.confirming.set(true);
     this.codeError.set(null);
-    const result = await this.store.confirmEmail(email, this.code.value, HANDLED_CODES);
+    const result = await this.store.confirmEmail(email, this.model().code, HANDLED_CODES);
     if (result.outcome === 'error') this.handleError(result.error);
     else await this.navigation.afterSignInStep(result);
     this.confirming.set(false);
@@ -80,7 +80,7 @@ export class EmailCodePage {
 
   private handleError(error: ApiError): void {
     if (error.code === 'code.invalid' || error.kind === 'validation') {
-      this.code.reset('');
+      this.model.set({ code: '' });
       this.codeError.set(serverMessage(this.translate, error.fields['code']?.[0] ?? error.code, 'code'));
     } else if (error.kind === 'throttled') {
       this.codeError.set(this.translate.instant('identity.errors.retryIn', { seconds: error.retryAfterSeconds ?? RESEND_DELAY_SECONDS }));

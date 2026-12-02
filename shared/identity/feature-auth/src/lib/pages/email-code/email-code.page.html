@@ -8,13 +8,13 @@
   {{ 'identity.emailCode.sentTo' | translate }}&ngsp;<strong dir="ltr">{{ email() }}</strong>{{ 'identity.emailCode.validity' | translate }}
 </p>
 
-<form class="d-flex flex-column gap-3" [formGroup]="form" (ngSubmit)="confirm()" novalidate>
+<form class="d-flex flex-column gap-3" (ngSubmit)="confirm()" novalidate>
   <div class="d-flex flex-column gap-2">
     <span class="fw-semibold">{{ 'identity.fields.code' | translate }}</span>
     <ui-code-input
       [length]="codeLength"
       [ariaLabel]="'identity.fields.code' | translate"
-      formControlName="code"
+      [formField]="form.code"
       (completed)="confirm()"
     />
     @if (codeError(); as message) {

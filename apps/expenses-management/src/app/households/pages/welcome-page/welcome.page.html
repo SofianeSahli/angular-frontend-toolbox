@@ -27,7 +27,7 @@
     }
     @switch (state()) {
       @case ('A') {
-        <ui-option-cards [legend]="'households.welcome.legend' | translate" [options]="options()" [formControl]="choice" />
+        <ui-option-cards [legend]="'households.welcome.legend' | translate" [options]="options()" [formField]="formGroup.choice" />
       }
       @case ('B') {
         <section class="d-flex flex-column gap-2 p-3 border rounded">
