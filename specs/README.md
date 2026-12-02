@@ -104,6 +104,11 @@ First spec whose domain code lives in the app only; the toolbox gets nothing new
 - Delete button per budget line with a 5 s « Annuler ».
 - Toolbox: `UiDialogConfig.ariaModal`. Arabic is a draft. Files: `010-recurring-reminders/`.
 
+## 012 — Signal Forms submission (implemented, in review)
+
+- The seven migrated forms bind `[formRoot]` with a submission action, so no typed value reaches the URL; schemas and server field errors restored.
+- `ui-form-field` and `ui-code-input` work with Signal Forms and reactive controls. Files: `012-signal-forms-submit/`.
+
 ## Next
 
 011 Production readiness. See [docs/ROADMAP.md](../docs/ROADMAP.md).

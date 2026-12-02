@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import fr from '../../../i18n/fr.json';
-import { TWO_FACTOR, failed, fakeSessionStore, renderPage, settle } from '../../testing/page-harness';
+import { TWO_FACTOR, failed, fakeSessionStore, renderPage, settle, watchSubmits } from '../../testing/page-harness';
 import { SignInPage } from './sign-in.page';
 
 async function fillAndSubmit(email = 'amira@exemple.com', password = 'secret-phrase') {
@@ -103,5 +103,25 @@ describe('SignInPage', () => {
     await renderPage(SignInPage, { url: '/connexion', store });
     await fillAndSubmit();
     expect(screen.getByText(fr.identity.errors.email.email)).toBeTruthy();
+  });
+
+  it('submits with Enter without a native navigation or anything in the URL', async () => {
+    const prevented = watchSubmits();
+    const { store, router } = await renderPage(SignInPage, { url: '/connexion' });
+    store.signIn.mockResolvedValue(failed('unauthenticated', 401, 'auth.invalid_credentials'));
+    await userEvent.type(screen.getByLabelText(fr.identity.fields.email), 'amira@exemple.com');
+    await userEvent.type(screen.getByLabelText(fr.identity.fields.password), 'secret-phrase{Enter}');
+    await settle();
+    expect(prevented).toEqual([true]);
+    expect(store.signIn).toHaveBeenCalledTimes(1);
+    expect(router.url).toBe('/connexion');
+    expect(window.location.search).toBe('');
+  });
+
+  it('refuses a malformed email', async () => {
+    const { store } = await renderPage(SignInPage, { url: '/connexion' });
+    await fillAndSubmit('amira');
+    expect(store.signIn).not.toHaveBeenCalled();
+    expect(screen.getByText('Saisissez une adresse e-mail valide.')).toBeTruthy();
   });
 });

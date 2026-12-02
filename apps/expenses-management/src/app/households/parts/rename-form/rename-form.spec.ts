@@ -3,6 +3,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { fireEvent, render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import fr from '../../../../../public/i18n/fr.json';
+import { watchSubmits } from '../../testing';
 import { RenameForm } from './rename-form';
 
 const t = fr.households.household;
@@ -56,5 +57,13 @@ describe('RenameForm', () => {
     view.fixture.componentRef.setInput('serverError', 'Saisissez un nom valide.');
     view.detectChanges();
     expect(screen.getByText('Saisissez un nom valide.')).toBeTruthy();
+  });
+
+  it('submits with Enter without a native navigation', async () => {
+    const prevented = watchSubmits();
+    const { rename, field } = await renderForm();
+    await userEvent.type(field(), '{Enter}');
+    expect(prevented).toEqual([true]);
+    expect(rename).toHaveBeenCalledTimes(1);
   });
 });

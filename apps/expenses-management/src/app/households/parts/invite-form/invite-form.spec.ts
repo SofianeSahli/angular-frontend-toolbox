@@ -3,6 +3,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { fireEvent, render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import fr from '../../../../../public/i18n/fr.json';
+import { watchSubmits } from '../../testing';
 import { InviteForm } from './invite-form';
 
 const t = fr.households.household.invite;
@@ -59,5 +60,27 @@ describe('InviteForm', () => {
     view.fixture.componentInstance.clear();
     view.detectChanges();
     expect(field().value).toBe('');
+  });
+
+  it('submits with Enter without a native navigation', async () => {
+    const prevented = watchSubmits();
+    const { invite, field } = await renderForm();
+    await userEvent.type(field(), 'sami@exemple.tn{Enter}');
+    expect(prevented).toEqual([true]);
+    expect(invite).toHaveBeenCalledTimes(1);
+  });
+
+  it('can send again after a server error, and drops the error once edited', async () => {
+    const { view, invite, field, submit } = await renderForm();
+    await userEvent.type(field(), 'sami@exemple.tn');
+    await submit();
+    view.fixture.componentRef.setInput('serverError', 'Patientez.');
+    view.detectChanges();
+    expect(screen.getByText('Patientez.')).toBeTruthy();
+    await submit();
+    expect(invite).toHaveBeenCalledTimes(2);
+    await userEvent.type(field(), 'a');
+    view.detectChanges();
+    expect(screen.queryByText('Patientez.')).toBeNull();
   });
 });

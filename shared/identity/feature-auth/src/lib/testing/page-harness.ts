@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest';
 import { Component, Provider, Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter } from '@angular/router';
@@ -114,4 +115,12 @@ let renderedView: { detectChanges(): void } | null = null;
 export async function settle(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
   renderedView?.detectChanges();
+}
+
+export function watchSubmits(): boolean[] {
+  const prevented: boolean[] = [];
+  const listener = (event: Event) => prevented.push(event.defaultPrevented);
+  document.addEventListener('submit', listener);
+  onTestFinished(() => document.removeEventListener('submit', listener));
+  return prevented;
 }

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { FormField, form } from '@angular/forms/signals';
+import { FormField, FormRoot, TreeValidationResult, form, pattern, required, submit } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
 import { SessionStore } from '@shared/identity-data-access';
@@ -17,7 +16,7 @@ const CODE_PATTERN = /^\d{6}$/;
 
 @Component({
   selector: 'identity-email-code-page',
-  imports: [FormField, ReactiveFormsModule, TranslatePipe, UiButton, UiCodeInput, UiFieldMessage, UiIcon],
+  imports: [FormField, FormRoot, TranslatePipe, UiButton, UiCodeInput, UiFieldMessage, UiIcon],
   templateUrl: './email-code.page.html',
   styleUrl: '../../shared/identity-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,10 +30,20 @@ export class EmailCodePage {
   protected readonly codeLength = CODE_LENGTH;
 
   private readonly model = signal({ code: '' });
-  protected readonly form = form(this.model);
-  private readonly code = this.model;
+  protected readonly form = form(
+    this.model,
+    (path) => {
+      required(path.code);
+      pattern(path.code, CODE_PATTERN);
+    },
+    {
+      submission: {
+        action: () => this.sendCode(),
+        onInvalid: () => this.codeError.set(this.translate.instant('identity.errors.code.incomplete')),
+      },
+    },
+  );
   protected readonly codeError = signal<string | null>(null);
-  protected readonly confirming = signal(false);
   protected readonly resending = signal(false);
   private readonly resendLock = countdown();
   protected readonly resendWait = computed(() => minutesAndSeconds(this.resendLock.remaining()));
@@ -48,20 +57,18 @@ export class EmailCodePage {
     this.resendLock.start(RESEND_DELAY_SECONDS);
   }
 
-  protected async confirm(): Promise<void> {
+  protected confirm(): void {
+    void submit(this.form);
+  }
+
+  private async sendCode(): Promise<TreeValidationResult> {
     const email = this.email();
-    if (this.confirming() || !email) return;
-    if ((this.form.code as any)?.invalid) {
-      (this.form.code as any)?.markAsTouched?.();
-      this.codeError.set(this.translate.instant('identity.errors.code.incomplete'));
-      return;
-    }
-    this.confirming.set(true);
+    if (!email) return undefined;
     this.codeError.set(null);
     const result = await this.store.confirmEmail(email, this.model().code, HANDLED_CODES);
     if (result.outcome === 'error') this.handleError(result.error);
     else await this.navigation.afterSignInStep(result);
-    this.confirming.set(false);
+    return undefined;
   }
 
   protected async resend(): Promise<void> {
@@ -80,7 +87,7 @@ export class EmailCodePage {
 
   private handleError(error: ApiError): void {
     if (error.code === 'code.invalid' || error.kind === 'validation') {
-      this.model.set({ code: '' });
+      this.form.code().reset('');
       this.codeError.set(serverMessage(this.translate, error.fields['code']?.[0] ?? error.code, 'code'));
     } else if (error.kind === 'throttled') {
       this.codeError.set(this.translate.instant('identity.errors.retryIn', { seconds: error.retryAfterSeconds ?? RESEND_DELAY_SECONDS }));

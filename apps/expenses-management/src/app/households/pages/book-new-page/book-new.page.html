@@ -6,7 +6,7 @@
   (back)="back()"
   (exit)="exit()"
 >
-  <form id="book-form" class="d-flex flex-column gap-3" (ngSubmit)="submit()" novalidate>
+  <form id="book-form" class="d-flex flex-column gap-3" [formRoot]="form">
     @if (message(); as text) {
       <ui-alert tone="danger">{{ text }}</ui-alert>
     }
@@ -18,7 +18,7 @@
       [hint]="'households.newBook.currencyFinal' | translate"
       [errors]="serverErrors"
     >
-      <select uiSelect [formField]="form.currency">
+      <select uiSelect [formField]="form.currency" (change)="clearOtherCurrency()">
         @for (code of currencies; track code) {
           <option [value]="code">{{ code }}</option>
         }
@@ -39,7 +39,7 @@
     </ui-form-field>
   </form>
   <div uiFlowFooter>
-    <button uiButton variant="primary" type="submit" form="book-form" [loading]="submitting()">
+    <button uiButton variant="primary" type="submit" form="book-form" [loading]="form().submitting()">
       {{ (firstRun ? 'households.newBook.submitFirst' : 'households.newBook.submit') | translate }}
     </button>
   </div>

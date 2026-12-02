@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { FormField, form } from '@angular/forms/signals';
+import { FormField, FormRoot, TreeValidationResult, email, form, required } from '@angular/forms/signals';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
@@ -10,13 +9,13 @@ import { UiAlert, UiFieldAction, UiFormField } from '@shared/ui-molecules';
 import { AuthNavigation } from '../../shared/auth-navigation';
 import { countdown } from '../../shared/countdown';
 import { GoogleButton } from '../../shared/google-button/google-button';
-import { SERVER_ERROR_TEMPLATE } from '../../shared/server-errors';
+import { SERVER_ERROR_TEMPLATE, serverFieldErrors } from '../../shared/server-errors';
 
 const HANDLED_CODES = ['auth.invalid_credentials', 'auth.email_unconfirmed', 'auth.password_locked', 'request.throttled'];
 
 @Component({
   selector: 'identity-sign-in-page',
-  imports: [FormField, GoogleButton, ReactiveFormsModule, RouterLink, TranslatePipe, UiAlert, UiButton, UiFieldAction, UiFormField, UiIcon, UiInput],
+  imports: [FormField, FormRoot, GoogleButton, RouterLink, TranslatePipe, UiAlert, UiButton, UiFieldAction, UiFormField, UiIcon, UiInput],
   templateUrl: './sign-in.page.html',
   styleUrl: '../../shared/identity-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,9 +28,16 @@ export class SignInPage {
   protected readonly serverErrors = SERVER_ERROR_TEMPLATE;
 
   private readonly model = signal({ email: '', password: '' });
-  protected readonly form = form(this.model);
+  protected readonly form = form(
+    this.model,
+    (path) => {
+      required(path.email);
+      email(path.email);
+      required(path.password);
+    },
+    { submission: { action: () => this.signIn() } },
+  );
 
-  protected readonly submitting = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly invalidCredentials = signal(false);
   protected readonly googleProblem = signal<string | null>(null);
@@ -43,29 +49,28 @@ export class SignInPage {
     this.navigation.rememberReturnUrl(inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl'));
   }
 
-  protected async submit(): Promise<void> {
-    if (this.submitting() || this.locked()) return;
-    const { email, password } = this.model();
-    if (!email || !password) {
-      return;
-    }
-    this.submitting.set(true);
+  private async signIn(): Promise<TreeValidationResult> {
+    if (this.locked()) return undefined;
     this.invalidCredentials.set(false);
+    const { email, password } = this.model();
     const result = await this.store.signIn(email, password, HANDLED_CODES);
-    if (result.outcome === 'error') await this.handleError(result.error, email);
-    else await this.navigation.afterSignInStep(result);
-    this.submitting.set(false);
+    if (result.outcome === 'error') return this.handleError(result.error, email);
+    await this.navigation.afterSignInStep(result);
+    return undefined;
   }
 
-  private async handleError(error: ApiError, email: string): Promise<void> {
+  private async handleError(error: ApiError, address: string): Promise<TreeValidationResult> {
     if (error.code === 'auth.invalid_credentials') {
       this.invalidCredentials.set(true);
-      this.model.set({ ...this.model(), password: '' });
+      this.form.password().reset('');
     } else if (error.code === 'auth.email_unconfirmed') {
-      await this.store.resendCode(email, ['request.throttled']);
+      await this.store.resendCode(address, ['request.throttled']);
       await this.navigation.go(this.paths.emailCode);
     } else if (error.kind === 'throttled') {
       this.lock.start(error.retryAfterSeconds ?? 0);
+    } else if (error.kind === 'validation') {
+      return serverFieldErrors({ email: this.form.email, password: this.form.password }, error, this.translate);
     }
+    return undefined;
   }
 }

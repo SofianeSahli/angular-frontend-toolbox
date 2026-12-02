@@ -1,6 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { FormField, form } from '@angular/forms/signals';
+import {
+  FormField,
+  FormRoot,
+  TreeValidationResult,
+  email,
+  form,
+  maxLength,
+  minLength,
+  pattern,
+  required,
+  requiredError,
+  validate,
+} from '@angular/forms/signals';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiError } from '@shared/http-data-access';
@@ -10,7 +21,7 @@ import { UiAlert, UiFieldAction, UiFieldAffix, UiFormField } from '@shared/ui-mo
 import { accountLocaleOf } from '../../shared/account-locale';
 import { AuthNavigation } from '../../shared/auth-navigation';
 import { GoogleButton } from '../../shared/google-button/google-button';
-import { SERVER_ERROR_TEMPLATE, applyServerErrors, serverMessage, showOnField } from '../../shared/server-errors';
+import { SERVER_ERROR_TEMPLATE, fieldError, serverFieldErrors, serverMessage } from '../../shared/server-errors';
 import { SignUpDraft, SignUpDraftValues } from '../../shared/sign-up-draft';
 
 const HANDLED_CODES = ['email.taken', 'request.throttled'];
@@ -28,8 +39,8 @@ interface SignUpValues extends SignUpDraftValues {
   selector: 'identity-sign-up-page',
   imports: [
     FormField,
+    FormRoot,
     GoogleButton,
-    ReactiveFormsModule,
     RouterLink,
     TranslatePipe,
     UiAlert,
@@ -64,9 +75,22 @@ export class SignUpPage {
     phone: this.draft.values()?.phone ?? '',
     terms: this.draft.values()?.terms ?? false,
   });
-  protected readonly form = form(this.model);
+  protected readonly form = form(
+    this.model,
+    (path) => {
+      required(path.name);
+      validate(path.name, ({ value }) => (value() !== '' && value().trim() === '' ? requiredError() : undefined));
+      maxLength(path.name, NAME_MAX_LENGTH);
+      required(path.email);
+      email(path.email);
+      required(path.password);
+      minLength(path.password, PASSWORD_MIN_LENGTH);
+      pattern(path.phone, PHONE_DIGITS);
+      required(path.terms);
+    },
+    { submission: { action: () => this.register() } },
+  );
 
-  protected readonly submitting = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly emailTaken = signal(false);
   protected readonly googleProblem = signal<string | null>(null);
@@ -76,25 +100,18 @@ export class SignUpPage {
   }
 
   protected termsInvalid(): boolean {
-    return (this.form.terms as any)?.touched && (this.form.terms as any)?.invalid;
+    const terms = this.form.terms();
+    return terms.touched() && terms.invalid();
   }
 
-  protected async submit(): Promise<void> {
-    if (this.submitting()) return;
-    if ((this.form as any).invalid) {
-      (this.form as any).markAllAsTouched?.();
-      return;
-    }
-    this.submitting.set(true);
+  private async register(): Promise<TreeValidationResult> {
     this.emailTaken.set(false);
     const values = this.model();
-    const result = await this.store.register(this.registerRequest(values as SignUpValues), HANDLED_CODES);
-    if (result.outcome === 'error') this.handleError(result.error);
-    else {
-      this.draft.values.set({ name: values.name, email: values.email, phone: values.phone, terms: values.terms });
-      await this.navigation.go(this.paths.emailCode);
-    }
-    this.submitting.set(false);
+    const result = await this.store.register(this.registerRequest(values), HANDLED_CODES);
+    if (result.outcome === 'error') return this.handleError(result.error);
+    this.draft.values.set({ name: values.name, email: values.email, phone: values.phone, terms: values.terms });
+    await this.navigation.go(this.paths.emailCode);
+    return undefined;
   }
 
   private registerRequest(values: SignUpValues): RegisterRequest {
@@ -108,12 +125,13 @@ export class SignUpPage {
     };
   }
 
-  private handleError(error: ApiError): void {
+  private handleError(error: ApiError): TreeValidationResult {
     if (error.code === 'email.taken') {
       this.emailTaken.set(true);
-      showOnField(this.form as any, 'email', serverMessage(this.translate, error.code));
-    } else if (error.kind === 'validation') {
-      applyServerErrors(this.form as any, error, this.translate);
+      return fieldError(this.form.email, serverMessage(this.translate, error.code));
     }
+    if (error.kind !== 'validation') return undefined;
+    const { name, email, password, phone } = this.form;
+    return serverFieldErrors({ name, email, password, phone }, error, this.translate);
   }
 }

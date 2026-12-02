@@ -1,7 +1,8 @@
 import { fireEvent, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
+import { ApiError } from '@shared/http-data-access';
 import fr from '../../../../../public/i18n/fr.json';
-import { FakeStores, failed, fakeStores, renderPage, settle } from '../../testing';
+import { FakeStores, failed, fakeStores, renderPage, settle, watchSubmits } from '../../testing';
 import { HouseholdNewPage } from './household-new.page';
 
 const t = fr.households;
@@ -72,5 +73,21 @@ describe('HouseholdNewPage', () => {
     await userEvent.click(screen.getByRole('button', { name: fr.ui.back }));
     await settle();
     expect(router.url).toBe('/bienvenue');
+  });
+
+  it('submits with Enter without a native navigation', async () => {
+    const prevented = watchSubmits();
+    await renderPage(HouseholdNewPage, stores, '/foyer/nouveau');
+    await userEvent.type(screen.getByRole('textbox', { name: new RegExp(t.newHousehold.name) }), 'Les Martin{Enter}');
+    await settle();
+    expect(prevented).toEqual([true]);
+    expect(stores.household.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts a server field code on the name', async () => {
+    const error = new ApiError('validation', 422, 'validation.failed', { name: ['name.max'] }, null, 'r');
+    stores.household.create.mockResolvedValue({ outcome: 'error', error });
+    await submit('Les Martin');
+    expect(screen.getByText(t.fields.name.max)).toBeTruthy();
   });
 });

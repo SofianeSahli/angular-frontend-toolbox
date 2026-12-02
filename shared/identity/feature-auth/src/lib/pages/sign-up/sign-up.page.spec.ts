@@ -3,7 +3,7 @@ import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import fr from '../../../i18n/fr.json';
 import { SignUpDraft } from '../../shared/sign-up-draft';
-import { failed, fakeSessionStore, renderPage, settle } from '../../testing/page-harness';
+import { failed, fakeSessionStore, renderPage, settle, watchSubmits } from '../../testing/page-harness';
 import { SignUpPage } from './sign-up.page';
 
 async function fill(options: { phone?: string; terms?: boolean } = {}) {
@@ -92,5 +92,33 @@ describe('SignUpPage', () => {
     expect((screen.getByLabelText(fr.identity.fields.email) as HTMLInputElement).value).toBe('amira@exemple.com');
     expect((screen.getByLabelText(fr.identity.fields.password) as HTMLInputElement).value).toBe('');
     expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('submits with Enter without a native navigation or anything in the URL', async () => {
+    const prevented = watchSubmits();
+    const { store } = await renderPage(SignUpPage, { url: '/inscription' });
+    await fill();
+    await userEvent.type(screen.getByLabelText(fr.identity.fields.password), '{Enter}');
+    await settle();
+    expect(prevented).toEqual([true]);
+    expect(store.register).toHaveBeenCalledTimes(1);
+    expect(window.location.search).toBe('');
+  });
+
+  it('creates no account while the terms box is unticked', async () => {
+    const { store } = await renderPage(SignUpPage, { url: '/inscription' });
+    await fill({ terms: false });
+    await submit();
+    expect(store.register).not.toHaveBeenCalled();
+    expect(screen.getByText(fr.identity.errors.termsRequired)).toBeTruthy();
+  });
+
+  it('refuses a blank name', async () => {
+    const { store } = await renderPage(SignUpPage, { url: '/inscription' });
+    await fill();
+    await userEvent.clear(screen.getByLabelText(fr.identity.fields.name));
+    await userEvent.type(screen.getByLabelText(fr.identity.fields.name), '   ');
+    await submit();
+    expect(store.register).not.toHaveBeenCalled();
   });
 });

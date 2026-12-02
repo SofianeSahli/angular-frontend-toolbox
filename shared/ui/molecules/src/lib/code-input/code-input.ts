@@ -35,8 +35,9 @@ export class UiCodeInput extends UiValueAccessor<string> {
       if (!control) return;
       const read = () => this.controlInvalid.set(control.invalid && control.touched);
       read();
-      const subscription = control.events.subscribe(read);
-      onCleanup(() => subscription.unsubscribe());
+      // Signal Forms controls have no events: the read above is tracked by this effect instead.
+      const subscription = control.events?.subscribe(read);
+      onCleanup(() => subscription?.unsubscribe());
     });
   }
 
